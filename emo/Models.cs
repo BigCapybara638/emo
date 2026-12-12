@@ -11,6 +11,11 @@ public static class Pricing
     public static decimal Apply(decimal price, bool discount) => discount ? Math.Round(price * 0.75m, 2) : price;
 }
 
+public record User(int Id, string Логин, string Фамилия, string Имя, string Отчество, int id_role)
+{
+    public string ФИО => $"{Фамилия} {Имя} {Отчество}";
+}
+
 public class Product
 {
     public int Id { get; set; }
@@ -23,6 +28,8 @@ public class Product
     public string Description { get; set; } = "";
     public decimal BasePrice { get; set; }
     public bool Discounted { get; set; }
+    public bool Matches(string text) => Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+        || Description.Contains(text, StringComparison.CurrentCultureIgnoreCase);
     public decimal Price => Pricing.Apply(BasePrice, Discounted);
     public int TotalCount { get; set; }
     public string CountText => TotalCount > 5 ? "много" : "мало";

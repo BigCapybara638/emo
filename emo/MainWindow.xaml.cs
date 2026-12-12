@@ -18,45 +18,42 @@ public partial class MainWindow : Window
     private bool Admin => role == 1;
     private bool Guest => userId == 0;
 
-    public MainWindow() => InitializeComponent();
+    private readonly DBHelper db = new();
 
-    private static void Run(Action action)
+    public MainWindow()
     {
-        try { action(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка — проверьте данные и повторите действие", MessageBoxButton.OK, MessageBoxImage.Error); }
+        InitializeComponent();
+        Closed += (_, _) => db.Dispose();
     }
 
     private static bool Confirm(string text) => MessageBox.Show(text, "Подтверждение", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
-    private static void Info(string text) => MessageBox.Show(text, "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
 
     internal void StartSession(LoginWindow login)
     {
         userId = login.UserId;
         role = login.UserRole;
         UserName.Text = login.UserFIO;
-        Run(() => ShowCatalog(false));
+        ShowCatalog(false);
     }
 
-    private void BackClick(object sender, RoutedEventArgs e) => Run(Back);
+    private void BackClick(object sender, RoutedEventArgs e) => Back();
 
     private void Back()
     {
         switch (Pages.SelectedIndex)
         {
-            case 0: // Выбор товара → заказ
-                if (choosing)
-                    ShowOrder(order);
+            case 0 when choosing:
+                ShowOrder(order);
                 break;
             case 1:
                 ShowCatalog(choosing);
                 break;
             case 2:
+            case 3 when order.FromCart:
                 ShowCatalog(false);
                 break;
             case 3:
-                if (order.FromCart)
-                    ShowCatalog(false);
-                else if (order.Id != null || order.Items.Count == 0 || Confirm("Отменить новый заказ?"))
+                if (order.Id != null || order.Items.Count == 0 || Confirm("Отменить новый заказ?"))
                     ShowOrders();
                 break;
         }
@@ -77,14 +74,14 @@ public partial class MainWindow : Window
         OrdersButton.Visibility = Staff && !choosing ? Visibility.Visible : Visibility.Collapsed;
         CartButton.Visibility = !Guest && !choosing ? Visibility.Visible : Visibility.Collapsed;
         CatalogControls.Visibility = Guest ? Visibility.Collapsed : Visibility.Visible;
-        products = DBHelper.LoadProducts();
+        products = db.LoadProducts();
         if (Guest)
         {
             Products.ItemsSource = products;
             return;
         }
         var category = Category.SelectedItem as string;
-        var categories = new[] { "Все категории" }.Concat(DBHelper.Categories()).ToArray();
+        var categories = new[] { "Все категории" }.Concat(db.Categories()).ToArray();
         Category.ItemsSource = categories;
         Category.SelectedItem = category != null && categories.Contains(category) ? category : "Все категории";
         ApplyFilter();
@@ -96,10 +93,12 @@ public partial class MainWindow : Window
         if (Guest)
             return;
         var text = Search.Text.Trim();
-        var filtered = products.Where(p => (Category.SelectedItem is not string c || c == "Все категории" || p.Category == c)
-            && (p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
-                || p.Description.Contains(text, StringComparison.CurrentCultureIgnoreCase)));
-        Products.ItemsSource = (Sort.SelectedIndex == 0 ? filtered.OrderBy(p => p.Price) : filtered.OrderByDescending(p => p.Price)).ToList();
+        var filtered = products.Where(p => p.Matches(text));
+        if (Category.SelectedIndex > 0)
+            filtered = filtered.Where(p => p.Category == (string)Category.SelectedItem);
+        Products.ItemsSource = Sort.SelectedIndex == 0
+            ? filtered.OrderBy(p => p.Price).ToList()
+            : filtered.OrderByDescending(p => p.Price).ToList();
     }
 
     private void SelectProduct(object sender, SelectionChangedEventArgs e)
@@ -107,17 +106,18 @@ public partial class MainWindow : Window
         if (Products.SelectedItem is not Product selected)
             return;
         Products.SelectedItem = null;
-        Run(() => ShowProduct(selected.Id));
+        ShowProduct(selected.Id);
     }
 
     private void ShowProduct(int id)
     {
-        Page(1, "Карточка товара");
-        product = DBHelper.LoadProducts(id).SingleOrDefault()
+        var selected = db.LoadProducts(id).SingleOrDefault()
             ?? throw new InvalidOperationException("Товар уже удалён. Вернитесь кнопкой «Назад» и выберите другую модель.");
+        var sizes = db.LoadSizes(id);
+        Page(1, "Карточка товара");
+        product = selected;
         ProductDetails.DataContext = product;
         var previousSize = (SizeChoice.SelectedItem as ComboBoxItem)?.Value;
-        var sizes = DBHelper.LoadSizes(id);
         SizeRange.Text = "Размерный ряд: " + string.Join(", ", sizes.Select(s => s.Size));
         var available = sizes.Select(s => s with
         {
@@ -132,7 +132,7 @@ public partial class MainWindow : Window
         ValidateProductQuantity(this, new RoutedEventArgs());
     }
 
-    private void AddItem(object sender, RoutedEventArgs e) => Run(() =>
+    private void AddItem(object sender, RoutedEventArgs e)
     {
         if (Guest)
             return;
@@ -159,25 +159,24 @@ public partial class MainWindow : Window
             existing.Count += item.Count;
         ShowProduct(product.Id);
         Added.Text = "Товар добавлен.";
-    });
+    }
 
     private void OpenCart(object sender, RoutedEventArgs e)
     {
         if (!Guest)
-            Run(() => ShowOrder(new OrderDraft { UserId = userId, Items = cart, FromCart = true }));
+            ShowOrder(new OrderDraft { UserId = userId, Items = cart, FromCart = true });
     }
 
     private void OpenOrders(object sender, RoutedEventArgs e)
     {
         if (Staff)
-            Run(ShowOrders);
+            ShowOrders();
     }
 
     private void ShowOrders()
     {
+        Orders.ItemsSource = db.Orders();
         Page(2, "Заказы");
-        Orders.ItemsSource = DBHelper.Query(@"SELECT o.id, o.[Дата заказа], u.[Фамилия], u.[Имя], u.[Отчество]
-            FROM Orders_import o JOIN Users u ON o.id_user=u.id ORDER BY o.[Дата заказа] DESC").DefaultView;
     }
 
     private int SelectedOrderId() => Orders.SelectedItem is DataRowView row ? Convert.ToInt32(row["id"])
@@ -187,42 +186,37 @@ public partial class MainWindow : Window
     {
         if (!Staff)
             return;
-        Run(() => ShowOrder(new OrderDraft { UserId = userId }));
+        ShowOrder(new OrderDraft { UserId = userId });
     }
 
     private void ViewOrder(object sender, RoutedEventArgs e)
     {
         if (Staff)
-            Run(() => ShowOrder(new OrderDraft { Id = SelectedOrderId() }));
+            ShowOrder(db.LoadOrder(SelectedOrderId()));
     }
 
-    private void DeleteOrder(object sender, RoutedEventArgs e) => Run(() =>
+    private void DeleteOrder(object sender, RoutedEventArgs e)
     {
         if (!Staff)
             return;
         var id = SelectedOrderId();
         if (!Confirm("Удалить заказ? Все его товары вернутся на склад."))
             return;
-        DBHelper.DeleteOrder(id);
+        db.DeleteOrder(id);
         ShowOrders();
-    });
+    }
 
     private void ShowOrder(OrderDraft draft)
     {
+        var customers = db.Users.Select(u => new { id = u.Id, ФИО = u.Фамилия + " " + u.Имя + " " + u.Отчество })
+            .OrderBy(u => u.ФИО).ToList();
+        if (draft.Id is int orderId)
+            draft.Items = db.OrderItems(orderId);
         order = draft;
         Page(3, draft.Id is { } id ? $"Состав заказа №{id}" : draft.FromCart ? "Корзина" : "Новый заказ");
-        if (draft.Id is { } existing)
-        {
-            var header = DBHelper.Query("SELECT [Дата заказа],id_user FROM Orders_import WHERE id=@id", ("@id", existing));
-            if (header.Rows.Count == 0)
-                throw new InvalidOperationException("Заказ уже удалён. Вернитесь кнопкой «Назад» к списку заказов.");
-            var row = header.Rows[0];
-            draft.Date = Convert.ToDateTime(row["Дата заказа"]);
-            draft.UserId = Convert.ToInt32(row["id_user"]);
-        }
         OrderDate.SelectedDate = draft.Date;
         bool creating = draft.Id == null;
-        Customer.ItemsSource = DBHelper.Users().DefaultView;
+        Customer.ItemsSource = customers;
         Customer.SelectedValue = draft.UserId;
         Customer.IsEnabled = creating && !draft.FromCart && Staff;
         OrderDate.IsEnabled = creating ? Customer.IsEnabled : Admin;
@@ -231,32 +225,26 @@ public partial class MainWindow : Window
         RefreshItems();
     }
 
-    private void OrderDateChanged(object sender, SelectionChangedEventArgs e) => Run(() =>
+    private void OrderDateChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (OrderDate.SelectedDate is not DateTime date)
-        {
-            OrderDate.SelectedDate = order.Date;
-            return;
-        }
-        if (date == order.Date)
+        if (OrderDate.SelectedDate == order.Date)
             return;
         try
         {
-            if (order.Id is int id && Admin)
-                DBHelper.Execute("UPDATE Orders_import SET [Дата заказа]=@date WHERE id=@id", ("@date", date), ("@id", id));
+            if (OrderDate.SelectedDate is not DateTime date || (order.Id != null && !Admin))
+                return;
+            if (order.Id is int id)
+                db.ChangeDate(id, date);
             order.Date = date;
         }
         finally
         {
-            // При ошибке в заказе осталась прежняя дата.
             OrderDate.SelectedDate = order.Date;
         }
-    });
+    }
 
     private void RefreshItems()
     {
-        if (order.Id is int id)
-            order.Items = DBHelper.OrderItems(id);
         Items.ItemsSource = null;
         Items.ItemsSource = order.Items;
         Total.Text = $"Итого: {order.Items.Sum(item => item.Total):N2} ₽";
@@ -270,10 +258,10 @@ public partial class MainWindow : Window
             return;
         if (Customer.SelectedValue is int customer)
             order.UserId = customer;
-        Run(() => ShowCatalog(true));
+        ShowCatalog(true);
     }
 
-    private void RemoveItem(object sender, RoutedEventArgs e) => Run(() =>
+    private void RemoveItem(object sender, RoutedEventArgs e)
     {
         if (Guest)
             return;
@@ -283,16 +271,17 @@ public partial class MainWindow : Window
         {
             if (!Admin || !Confirm("Удалить позицию из заказа и вернуть товар на склад?"))
                 return;
-            DBHelper.DeleteOrder(id, item.StockItemId);
+            db.DeleteOrder(id, item.StockItemId);
+            order.Items = db.OrderItems(id);
         }
         else
             order.Items.Remove(item);
         RefreshItems();
         if (order.Id != null && order.Items.Count == 0)
             Back();
-    });
+    }
 
-    private void SaveOrder(object sender, RoutedEventArgs e) => Run(() =>
+    private void SaveOrder(object sender, RoutedEventArgs e)
     {
         if (Guest || order.Id != null)
             return;
@@ -300,12 +289,12 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("Выберите корректную дату и клиента из списка.");
         if (!Confirm("Подтвердить оформление заказа?"))
             return;
-        order.Id = DBHelper.SaveOrder(customer, date, order.Items);
+        order.Id = db.SaveOrder(customer, date, order.Items);
         if (order.FromCart)
             cart.Clear();
-        Info("Заказ оформлен.");
+        MessageBox.Show("Заказ оформлен.", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
         Back();
-    });
+    }
 
     private void Logout(object sender, RoutedEventArgs e)
     {
@@ -323,18 +312,17 @@ public partial class MainWindow : Window
         RemoveButton.IsEnabled = ChangeQuantityButton.IsEnabled = Items.SelectedItem != null;
     }
 
-    private void ChangeQuantity(object sender, RoutedEventArgs e) => Run(() =>
+    private void ChangeQuantity(object sender, RoutedEventArgs e)
     {
         if (Guest || order.Id != null)
             return;
         if (Items.SelectedItem is not CartItem item || !int.TryParse(LineQuantity.Text, out var count) || count <= 0)
             throw new InvalidOperationException("Выберите позицию и введите целое положительное количество пар.");
-        var available = DBHelper.Query("SELECT count FROM Stock_items WHERE id=@id", ("@id", item.StockItemId));
-        if (available.Rows.Count == 0 || count > Convert.ToInt32(available.Rows[0][0]))
+        if (count > db.Available(item.StockItemId))
             throw new InvalidOperationException("Недостаточно товара на складе. Уменьшите количество.");
         item.Count = count;
         RefreshItems();
-    });
+    }
 
     private void OnlyDigits(object sender, TextCompositionEventArgs e) => e.Handled = !e.Text.All(char.IsAsciiDigit);
 
