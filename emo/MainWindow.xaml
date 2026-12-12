@@ -13,9 +13,9 @@
             <TabControl.Resources><Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed" /></Style></TabControl.Resources>
             <TabItem>
                 <DockPanel Margin="10">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                    <StackPanel x:Name="CatalogControls" DockPanel.Dock="Top" Orientation="Horizontal">
                         <Grid Width="240" Margin="4">
-                            <TextBox x:Name="Search" Padding="8,5" VerticalContentAlignment="Center" ToolTip="Поиск по названию, описанию и составу" TextChanged="Filter" />
+                            <TextBox x:Name="Search" Padding="8,5" VerticalContentAlignment="Center" ToolTip="Поиск по названию и описанию" TextChanged="Filter" />
                             <TextBlock Text="Поиск" Margin="10,0" Foreground="Gray" VerticalAlignment="Center" IsHitTestVisible="False">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -82,7 +82,8 @@
                         <TextBox x:Name="Quantity" PreviewTextInput="OnlyDigits" DataObject.Pasting="PasteDigits" TextChanged="ValidateProductQuantity" ToolTip="Целое положительное количество пар выбранного размера." Text="1" Width="65" VerticalContentAlignment="Center" />
                         <Button x:Name="AddButton" ToolTip="Добавить выбранный размер и количество в корзину или текущий заказ." Content="В корзину" Click="AddItem" />
                     </WrapPanel>
-                        <TextBlock x:Name="QuantityHint" TextWrapping="Wrap" />
+                        <TextBlock x:Name="QuantityHint" Foreground="DarkRed" TextWrapping="Wrap" />
+                        <TextBlock x:Name="Added" Foreground="DarkGreen" />
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="ProductDetails">
@@ -106,7 +107,14 @@
                         <Button Content="Состав заказа" ToolTip="Просмотреть модели, размеры, количество, сохранённые цены и общую сумму." Click="ViewOrder" />
                         <Button Content="Удалить заказ" ToolTip="Удалить выбранный заказ после подтверждения. Все пары вернутся на склад." Click="DeleteOrder" />
                     </StackPanel>
-                    <DataGrid x:Name="Orders" ToolTip="Выберите заказ, затем откройте его состав или удалите заказ с возвратом товаров." AutoGeneratingColumn="GenerateColumn" />
+                    <DataGrid x:Name="Orders" ToolTip="Выберите заказ, затем откройте его состав или удалите заказ с возвратом товаров." AutoGenerateColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Дата заказа" Binding="{Binding Дата заказа, StringFormat=dd.MM.yyyy}" />
+                            <DataGridTextColumn Header="Фамилия" Binding="{Binding Фамилия}" />
+                            <DataGridTextColumn Header="Имя" Binding="{Binding Имя}" />
+                            <DataGridTextColumn Header="Отчество" Binding="{Binding Отчество}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </DockPanel>
             </TabItem>
             <TabItem>
@@ -124,15 +132,24 @@
                             <TextBox x:Name="LineQuantity" Width="80" Margin="4" VerticalContentAlignment="Center"
                                      ToolTip="Новое целое положительное количество пар выбранной позиции."
                                      PreviewTextInput="OnlyDigits" DataObject.Pasting="PasteDigits" />
-                            <Button x:Name="ChangeQuantityButton" Content="Применить количество" Click="ChangeQuantity" ToolTip="Сначала выберите позицию. Изменение количества пересчитает остаток на складе." />
+                            <Button x:Name="ChangeQuantityButton" Content="Применить количество" Click="ChangeQuantity" ToolTip="Сначала выберите позицию. Укажите нужное количество пар до подтверждения заказа." />
                         </WrapPanel>
                         <WrapPanel>
-                            <Button Content="Добавить товар из каталога" ToolTip="Открыть общий каталог с поиском и выбрать товар, размер и количество." Click="ChooseItem" />
+                            <Button x:Name="ChooseButton" Content="Добавить товар из каталога" ToolTip="Открыть общий каталог с поиском и выбрать товар, размер и количество." Click="ChooseItem" />
                             <Button x:Name="RemoveButton" ToolTip="Удалить выбранную позицию. Для оформленного заказа товар вернётся на склад." Content="Удалить позицию" Click="RemoveItem" />
                             <Button x:Name="SaveButton" ToolTip="Подтвердить оформление нового заказа." Content="Подтвердить заказ" Click="SaveOrder" />
                         </WrapPanel>
                     </StackPanel>
-                    <DataGrid SelectionChanged="SelectLine" x:Name="Items" ToolTip="Выберите позицию заказа для изменения количества или удаления." AutoGeneratingColumn="GenerateColumn" />
+                    <DataGrid SelectionChanged="SelectLine" x:Name="Items" ToolTip="Выберите позицию заказа для изменения количества или удаления." AutoGenerateColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Наименование товара" Binding="{Binding ProductName}" Width="2*" />
+                            <DataGridTextColumn Header="Производство" Binding="{Binding Manufacture}" />
+                            <DataGridTextColumn Header="Размер" Binding="{Binding SizeName}" />
+                            <DataGridTextColumn Header="Количество" Binding="{Binding Count}" />
+                            <DataGridTextColumn Header="Цена" Binding="{Binding Price, StringFormat=N2}" />
+                            <DataGridTextColumn Header="Сумма" Binding="{Binding Total, StringFormat=N2}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </DockPanel>
             </TabItem>
         </TabControl>

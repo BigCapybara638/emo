@@ -5,7 +5,7 @@ namespace emo;
 
 public static class DBHelper
 {
-    public static string connectionString = Environment.GetEnvironmentVariable("EMO_CONNECTION") ?? "Data Source=USERS\\SQLEXPRESS;Database=demo;Integrated Security=True;Persist Security Info=False;Pooling=False;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=True;Application Name=\"SQL Server Management Studio\"";
+    public static string connectionString = "Data Source=USERS\\SQLEXPRESS;Database=demo;Integrated Security=True;Persist Security Info=False;Pooling=False;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=True;Application Name=\"SQL Server Management Studio\"";
 
     public static SqlConnection GetConnection() => new(connectionString);
 

@@ -60,16 +60,4 @@ public class OrderDraft
     public DateTime Date { get; set; } = DateTime.Today;
     public List<CartItem> Items { get; set; } = [];
     public bool FromCart { get; set; }
-    public bool ChooseUser { get; set; }
-
-    public void ChangeQuantity(int index, int count, int available)
-    {
-        if (count <= 0)
-            throw new InvalidOperationException("Введите целое положительное количество пар.");
-        var item = Items[index];
-        var others = Items.Where((i, position) => position != index && i.StockItemId == item.StockItemId).Sum(i => (long)i.Count);
-        if (others + count > available)
-            throw new InvalidOperationException($"Доступно {available} пар, в других позициях уже выбрано {others}. Уменьшите количество.");
-        item.Count = count;
-    }
 }
