@@ -19,9 +19,9 @@ public partial class App : Application
         }
         var catalog = new MainWindow();
         MainWindow = catalog;
-        catalog.StartSession(login);
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         catalog.Show();
+        catalog.StartSession(login);
     }
 
     public App()

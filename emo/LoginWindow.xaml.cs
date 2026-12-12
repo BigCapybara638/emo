@@ -28,11 +28,12 @@ public partial class LoginWindow : Window
             MessageBox.Show("Введите логин!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var user = DBHelper.GetUserByLogin(login);
+        using var db = new DBHelper();
+        var user = db.Users.FirstOrDefault(u => u.Логин == login);
         if (user != null)
         {
-            UserFIO = $"{user.LastName} {user.FirstName} {user.MiddleName}";
-            UserRole = user.RoleId;
+            UserFIO = user.ФИО;
+            UserRole = user.id_role;
             UserId = user.Id;
             DialogResult = true;
         }
