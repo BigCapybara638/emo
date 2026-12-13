@@ -6,25 +6,18 @@ public partial class LoginForm : Form
     {
         InitializeComponent();
         Icon = Ui.Icon;
-        picLogo.Image = Ui.Photo("Logo.png");
-        Disposed += (_, _) => picLogo.Image.Dispose();
+        Ui.Photo(picLogo, "Logo.png");
     }
 
     private void SignIn(object sender, EventArgs e)
     {
         var login = txtLogin.Text.Trim();
         if (login == "")
-        {
-            Ui.Warn("Введите логин или войдите как гость.");
-            return;
-        }
+            throw new InvalidOperationException("Введите логин или войдите как гость.");
         var rows = DBHelper.Query(@"SELECT id,id_role,CONCAT(Фамилия,' ',Имя,' ',Отчество) AS ФИО
             FROM Users WHERE Логин=@login", ("@login", login)).Rows;
         if (rows.Count == 0)
-        {
-            Ui.Warn("Логин не найден. Проверьте написание и повторите вход.");
-            return;
-        }
+            throw new InvalidOperationException("Логин не найден. Проверьте написание и повторите вход.");
         var row = rows[0];
         StartSession((int)row["id"], (int)row["id_role"], (string)row["ФИО"]);
     }
@@ -37,11 +30,10 @@ public partial class LoginForm : Form
         Hide();
         try
         {
-            Ui.Open(new MainWindow(Cart.Items));
+            Ui.Open(new MainWindow(DBHelper.OrderItems()));
         }
         finally
         {
-            Cart.Items.Clear();
             (User.Id, User.Role, User.Name) = (0, 0, "Гость");
             txtLogin.Clear();
             Show();

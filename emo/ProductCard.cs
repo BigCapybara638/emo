@@ -1,5 +1,3 @@
-using System.Data;
-
 namespace emo;
 
 public partial class ProductCard : UserControl
@@ -11,8 +9,7 @@ public partial class ProductCard : UserControl
         int n = (int)row["Всего"];
         if (n <= 3)
             BackColor = Color.FromArgb(255, 128, 128);
-        photo.Image = Ui.Photo(row["Изображение"].ToString()!);
-        Disposed += (_, _) => photo.Image.Dispose();
+        Ui.Photo(photo, row["Изображение"].ToString()!);
         title.Text = $"{row["Производство"]} | {row["Наименование товара"]}";
         details.Text = $"Категория: {row["Категория"]}\nКоличество: {(n > 5 ? "много" : "мало")}\nСостав: {row["Состав"]}";
         price.Text = $"{row["Цена"]:N2} ₽";

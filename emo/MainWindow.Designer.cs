@@ -82,11 +82,13 @@ partial class MainWindow
         search.TabIndex = 3;
         category.DropDownStyle = ComboBoxStyle.DropDownList;
         category.Location = new Point(275, 105);
+        category.Items.Add("Все категории");
         category.Name = "category";
         category.Size = new Size(190, 28);
         category.TabIndex = 4;
         sort.DropDownStyle = ComboBoxStyle.DropDownList;
         sort.Location = new Point(475, 105);
+        sort.Items.AddRange(new object[] { "Цена по возрастанию", "Цена по убыванию" });
         sort.Name = "sort";
         sort.Size = new Size(200, 28);
         sort.TabIndex = 5;
@@ -106,6 +108,7 @@ partial class MainWindow
         orders.UseVisualStyleBackColor = false;
         exit.BackColor = Color.FromArgb(210, 246, 231);
         exit.Location = new Point(830, 15);
+        exit.DialogResult = DialogResult.Cancel;
         exit.Name = "exit";
         exit.Size = new Size(90, 40);
         exit.TabIndex = 8;

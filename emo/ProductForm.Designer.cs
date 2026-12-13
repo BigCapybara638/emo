@@ -58,6 +58,7 @@ partial class ProductForm
         lblSize.Size = new Size(80, 24);
         lblSize.TabIndex = 2;
         lblSize.Text = "Размер:";
+        size.DisplayMember = "Выбор";
         size.DropDownStyle = ComboBoxStyle.DropDownList;
         size.Location = new Point(105, 407);
         size.Name = "size";
@@ -76,6 +77,7 @@ partial class ProductForm
         count.Value = 1;
         add.BackColor = Color.FromArgb(112, 178, 175);
         add.Location = new Point(20, 450);
+        add.Click += AddItem;
         add.Name = "add";
         add.Size = new Size(200, 40);
         add.TabIndex = 6;
@@ -83,6 +85,7 @@ partial class ProductForm
         add.UseVisualStyleBackColor = false;
         close.BackColor = Color.FromArgb(210, 246, 231);
         close.Location = new Point(600, 450);
+        close.DialogResult = DialogResult.Cancel;
         close.Name = "close";
         close.Size = new Size(140, 40);
         close.TabIndex = 7;

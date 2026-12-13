@@ -1,5 +1,3 @@
-using System.Data;
-
 namespace emo;
 
 public partial class ProductForm : Form
@@ -14,9 +12,7 @@ public partial class ProductForm : Form
         this.basket = basket;
         product = DBHelper.Products(id).AsEnumerable().FirstOrDefault()
             ?? throw new InvalidOperationException("Товар удалён. Вернитесь в каталог и выберите другую модель.");
-        photo.Image = Ui.Photo(product["Изображение"].ToString()!);
-        Disposed += (_, _) => photo.Image.Dispose();
-        close.Click += (_, _) => Close();
+        Ui.Photo(photo, product["Изображение"].ToString()!);
         var sizes = DBHelper.Query(@"SELECT si.id, s.Размер, si.count AS Доступно FROM Stock_items si
             JOIN Sizes s ON si.id_sizes=s.id WHERE si.id_tovar=@id ORDER BY s.Размер", ("@id", id));
         var range = string.Join(", ", sizes.AsEnumerable().Select(r => $"{r["Размер"]:0.#}"));
@@ -33,17 +29,14 @@ public partial class ProductForm : Form
             row["Выбор"] = $"{row["Размер"]:0.#} (осталось {remaining})";
         }
         sizes.DefaultView.RowFilter = "Доступно > 0";
-        size.DisplayMember = "Выбор";
         size.SelectedIndexChanged += (_, _) => count.Maximum = size.SelectedItem is DataRowView r ? (int)r["Доступно"] : 1;
         size.DataSource = sizes.DefaultView;
         count.Enabled = add.Enabled = sizes.DefaultView.Count > 0;
         if (!add.Enabled)
             add.Text = "Нет доступных размеров";
-        count.Validating += Ui.ValidateQuantity;
-        add.Click += (_, _) => AddItem();
     }
 
-    private void AddItem()
+    private void AddItem(object? sender, EventArgs e)
     {
         if (User.Guest || size.SelectedItem is not DataRowView selected)
             return;
@@ -53,10 +46,7 @@ public partial class ProductForm : Form
             basket.Rows.Add(selected["id"], product["Наименование товара"], product["Производство"],
                 selected["Размер"], qty, product["Цена"], product["Скидка"]);
         else if (!row["Цена"].Equals(product["Цена"]) || !row["Скидка"].Equals(product["Скидка"]))
-        {
-            Ui.Warn("Цена изменилась. Удалите прежнюю позицию из корзины и добавьте её заново.");
-            return;
-        }
+            throw new InvalidOperationException("Цена изменилась. Удалите прежнюю позицию из корзины и добавьте её заново.");
         else
             row["Количество"] = (int)row["Количество"] + qty;
         DialogResult = DialogResult.OK;

@@ -46,6 +46,7 @@ partial class OrdersForm
         orders.ColumnHeadersHeight = 29;
         orders.Location = new Point(15, 15);
         orders.MultiSelect = false;
+        orders.SelectionChanged += ShowItems;
         orders.Name = "orders";
         orders.ReadOnly = true;
         orders.RowHeadersVisible = false;
@@ -106,6 +107,7 @@ partial class OrdersForm
         remove.UseVisualStyleBackColor = false;
         back.BackColor = Color.FromArgb(210, 246, 231);
         back.Location = new Point(845, 425);
+        back.DialogResult = DialogResult.Cancel;
         back.Name = "back";
         back.Size = new Size(100, 38);
         back.TabIndex = 7;

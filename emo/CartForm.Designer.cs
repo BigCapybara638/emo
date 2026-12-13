@@ -35,12 +35,14 @@ partial class CartForm
         ((System.ComponentModel.ISupportInitialize)grid).BeginInit();
         SuspendLayout();
         remove = new Button();
+        remove.Click += RemoveItem;
         remove.Name = "remove";
         remove.Location = new Point(705, 350);
         remove.Size = new Size(190, 38);
         remove.Text = "Удалить позицию";
         remove.BackColor = Color.FromArgb(210, 246, 231);
         change = new Button();
+        change.Click += ChangeQuantity;
         change.Name = "change";
         change.Location = new Point(500, 350);
         change.Size = new Size(195, 38);
@@ -65,6 +67,8 @@ partial class CartForm
         customer.Location = new Point(15, 15);
         customer.Size = new Size(440, 28);
         date.Format = DateTimePickerFormat.Short;
+        customer.DisplayMember = "ФИО";
+        customer.ValueMember = "id";
         customer.DropDownStyle = ComboBoxStyle.DropDownList;
         quantity.Minimum = 1;
         quantity.Maximum = int.MaxValue;
@@ -92,6 +96,7 @@ partial class CartForm
         total.Text = "Итого: 0,00 ₽";
         confirm.BackColor = Color.FromArgb(112, 178, 175);
         confirm.Location = new Point(15, 400);
+        confirm.Click += ConfirmOrder;
         confirm.Name = "confirm";
         confirm.Size = new Size(190, 40);
         confirm.TabIndex = 2;
@@ -99,6 +104,7 @@ partial class CartForm
         confirm.UseVisualStyleBackColor = false;
         cancel.BackColor = Color.FromArgb(210, 246, 231);
         cancel.Location = new Point(215, 400);
+        cancel.DialogResult = DialogResult.Abort;
         cancel.Name = "cancel";
         cancel.Size = new Size(190, 40);
         cancel.TabIndex = 3;
@@ -106,6 +112,7 @@ partial class CartForm
         cancel.UseVisualStyleBackColor = false;
         back.BackColor = Color.FromArgb(210, 246, 231);
         back.Location = new Point(795, 400);
+        back.DialogResult = DialogResult.Cancel;
         back.Name = "back";
         back.Size = new Size(100, 40);
         back.TabIndex = 4;

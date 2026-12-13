@@ -1,5 +1,3 @@
-using System.Data;
-
 namespace emo;
 
 public partial class OrdersForm : Form
@@ -11,23 +9,19 @@ public partial class OrdersForm : Form
         if (!User.Staff)
             throw new InvalidOperationException("Список заказов доступен менеджеру и администратору.");
         date.Visible = save.Visible = remove.Visible = User.Admin;
-        orders.DataBindingComplete += (_, _) => Ui.FormatGrid(orders);
-        items.DataBindingComplete += (_, _) => Ui.FormatGrid(items);
-        orders.SelectionChanged += (_, _) => ShowItems();
-        add.Click += (_, _) =>
-        {
-            Ui.Open(new CartForm(Cart.Create(), true));
-            RefreshOrders();
-        };
+        orders.DataBindingComplete += Ui.FormatGrid;
+        items.DataBindingComplete += Ui.FormatGrid;
+        add.Click += (_, _) => Ui.Open(new CartForm(DBHelper.OrderItems(), true), RefreshOrders);
         delete.Click += (_, _) => Delete(false);
         remove.Click += (_, _) => Delete(true);
         save.Click += (_, _) =>
         {
             if (User.Admin && Ui.Selected(orders) is DataRow row)
-                DBHelper.ChangeDate((int)row["id"], date.Value.Date);
+                DBHelper.Query(@"UPDATE Orders_import SET [Дата заказа]=@date WHERE id=@id;
+                    IF @@ROWCOUNT=0 THROW 50003, N'Заказ удалён. Обновите список.', 1;",
+                    ("@date", date.Value.Date), ("@id", row["id"]));
             RefreshOrders();
         };
-        back.Click += (_, _) => Close();
         RefreshOrders();
     }
 
@@ -42,22 +36,13 @@ public partial class OrdersForm : Form
             GROUP BY o.id,o.[Дата заказа],u.Фамилия,u.Имя,u.Отчество ORDER BY o.[Дата заказа] DESC,o.id DESC");
     }
 
-    private void ShowItems()
+    private void ShowItems(object? sender, EventArgs e)
     {
         var row = Ui.Selected(orders);
         save.Enabled = delete.Enabled = remove.Enabled = row != null;
-        if (row == null)
-        {
-            items.DataSource = null;
-            return;
-        }
-        date.Value = (DateTime)row["Дата заказа"];
-        items.DataSource = DBHelper.Query(@"SELECT si.id,p.[Наименование товара],m.Производство,s.Размер,
-            os.Количество,q.Цена,os.Количество*q.Цена AS Сумма
-            FROM Order_stock os JOIN Order_prices q ON q.id_order=os.id_order AND q.id_stock_items=os.id_stock_items
-            JOIN Stock_items si ON si.id=os.id_stock_items JOIN Products p ON p.id=si.id_tovar
-            JOIN Sizes s ON s.id=si.id_sizes LEFT JOIN Manufactures m ON m.id=p.id_manufactures
-            WHERE os.id_order=@id", ("@id", row["id"]));
+        items.DataSource = row == null ? null : DBHelper.OrderItems((int)row["id"]);
+        if (row != null)
+            date.Value = (DateTime)row["Дата заказа"];
     }
 
     private void Delete(bool oneItem)
@@ -66,10 +51,7 @@ public partial class OrdersForm : Form
             return;
         int? stock = oneItem ? Ui.Selected(items)?["id"] as int? : null;
         if (oneItem && stock == null)
-        {
-            Ui.Warn("Выберите позицию заказа.");
-            return;
-        }
+            throw new InvalidOperationException("Выберите позицию заказа.");
         if (!Ui.Ask(oneItem ? "Удалить позицию и вернуть пары на склад? Пустой заказ будет удалён." : "Удалить заказ и вернуть все пары на склад?"))
             return;
         DBHelper.DeleteOrder((int)row["id"], stock);

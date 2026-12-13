@@ -1,7 +1,62 @@
-using System.Data;
+global using System.Data;
 using Microsoft.Data.SqlClient;
 
 namespace emo;
+
+static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        System.Globalization.CultureInfo.CurrentCulture = new("ru-RU");
+        ApplicationConfiguration.Initialize();
+        Application.ThreadException += (_, e) => MessageBox.Show(e.Exception.Message,
+            "Ошибка — проверьте данные и повторите действие", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        Application.Run(new LoginForm());
+    }
+}
+
+static class User
+{
+    public static int Id, Role;
+    public static string Name = "Гость";
+    public static bool Staff => Role is 1 or 2;
+    public static bool Admin => Role == 1;
+    public static bool Guest => Id == 0;
+}
+
+static class Ui
+{
+    private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "Resources");
+    public static readonly Icon Icon = new(Path.Combine(Root, "icon.ico"));
+    public static bool Ask(string text) => MessageBox.Show(text, "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+    public static void Info(string text) => MessageBox.Show(text, "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    public static void Photo(PictureBox box, string name)
+    {
+        var path = Path.Combine(Root, Path.GetFileName(name.Trim()));
+        box.Image = Image.FromFile(File.Exists(path) ? path : Path.Combine(Root, "picture.png"));
+        box.Disposed += (_, _) => box.Image.Dispose();
+    }
+
+    public static void Open(Form form, Action? refresh = null)
+    {
+        using (form)
+            form.ShowDialog(Form.ActiveForm);
+        refresh?.Invoke();
+    }
+
+    public static DataRow? Selected(DataGridView grid) => (grid.CurrentRow?.DataBoundItem as DataRowView)?.Row;
+    public static void FormatGrid(object? sender, DataGridViewBindingCompleteEventArgs e)
+    {
+        var grid = (DataGridView)sender!;
+        foreach (DataGridViewColumn col in grid.Columns)
+        {
+            col.Visible = col.Name is not ("id" or "Скидка");
+            col.DefaultCellStyle.Format = col.Name == "Размер" ? "0.#" : col.ValueType == typeof(decimal) ? "N2" : "";
+            col.FillWeight = col.Name switch { "Наименование товара" => 270, "Размер" => 65, "Производство" => 135, _ => 100 };
+        }
+    }
+}
 
 public static class DBHelper
 {
@@ -12,11 +67,7 @@ public static class DBHelper
     {
         var cmd = new SqlCommand(sql, db, tx);
         foreach (var (name, value) in args)
-        {
-            var parameter = cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
-            if (value is DateTime)
-                parameter.SqlDbType = SqlDbType.DateTime2;
-        }
+            cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
         return cmd;
     }
 
@@ -30,10 +81,22 @@ public static class DBHelper
         return table;
     }
 
+    // Без номера заказа получаем пустую таблицу той же структуры для корзины.
+    public static DataTable OrderItems(int? id = null)
+    {
+        var rows = Query(@"SELECT si.id,p.[Наименование товара],m.Производство,s.Размер,os.Количество,q.Цена,q.Скидка
+            FROM Order_stock os JOIN Order_prices q ON q.id_order=os.id_order AND q.id_stock_items=os.id_stock_items
+            JOIN Stock_items si ON si.id=os.id_stock_items JOIN Products p ON p.id=si.id_tovar
+            JOIN Sizes s ON s.id=si.id_sizes LEFT JOIN Manufactures m ON m.id=p.id_manufactures
+            WHERE os.id_order=@id", ("@id", id));
+        rows.PrimaryKey = [rows.Columns["id"]!];
+        rows.Columns.Add("Сумма", typeof(decimal), "Количество * Цена");
+        return rows;
+    }
+
     public static DataTable Products(int? id = null, string text = "", string category = "", bool descending = false)
     {
-        var today = DateTime.Today;
-        var end = new DateTime(today.Year, today.Month, 1);
+        var end = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         // Полуоткрытый интервал включает весь последний день предыдущего месяца.
         return Query(@"
             SELECT p.id, p.[Наименование товара], p.Изображение, p.Состав, p.Описание, m.Производство,
@@ -93,15 +156,5 @@ public static class DBHelper
             ("@id", id), ("@stock", stock));
         cmd.ExecuteNonQuery();
         tx.Commit();
-    }
-
-    public static void ChangeDate(int id, DateTime date)
-    {
-        using var db = new SqlConnection(Connection);
-        db.Open();
-        using var cmd = Command(db, null, "UPDATE Orders_import SET [Дата заказа]=@date WHERE id=@id",
-            ("@date", date), ("@id", id));
-        if (cmd.ExecuteNonQuery() == 0)
-            throw new InvalidOperationException("Заказ уже удалён. Обновите список заказов.");
     }
 }
