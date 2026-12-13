@@ -2,15 +2,14 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.66" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.0" />
-    <Resource Include="Resources\icon.ico" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <Content Include="Resources\icon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Resources\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

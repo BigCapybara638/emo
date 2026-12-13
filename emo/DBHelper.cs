@@ -1,102 +1,107 @@
 using System.Data;
-using Dapper;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Data.SqlClient;
 
 namespace emo;
 
-public class DBHelper : DbContext
+public static class DBHelper
 {
-    protected override void OnConfiguring(DbContextOptionsBuilder options) =>
-        options.UseSqlServer(Environment.GetEnvironmentVariable("EMO_CONNECTION")
-            ?? @"Server=USERS\SQLEXPRESS;Database=demo;Integrated Security=True;TrustServerCertificate=True");
+    private static readonly string Connection = Environment.GetEnvironmentVariable("EMO_CONNECTION")
+        ?? @"Server=.;Database=demo;Integrated Security=True;TrustServerCertificate=True";
 
-    public DbSet<User> Users => Set<User>();
-    private IDbConnection Connection => Database.GetDbConnection();
-
-    public string[] Categories() => Database.SqlQuery<string>(
-        $"SELECT [Категория] FROM Categories ORDER BY [Категория]").ToArray();
-
-    public List<Product> LoadProducts(int? id = null)
+    private static SqlCommand Command(SqlConnection db, SqlTransaction? tx, string sql, params (string, object?)[] args)
     {
-        var (start, end) = Pricing.PreviousMonth(DateTime.Today);
-        return Connection.Query<Product>(@"
-            SELECT p.id, p.[Наименование товара] AS Name, p.[Изображение] AS Image,
-                c.[Категория] AS Category, sub.[Подкатегория] AS Subcategory, m.[Производство] AS Manufacture,
-                p.[Состав] AS Composition, p.[Описание] AS Description, p.[Цена] AS BasePrice,
-                (SELECT COALESCE(SUM(count),0) FROM Stock_items WHERE id_tovar=p.id) AS TotalCount,
-                CASE WHEN EXISTS (SELECT 1 FROM Order_stock os
-                    JOIN Orders_import o ON os.id_order=o.id JOIN Stock_items si ON os.id_stock_items=si.id
-                    WHERE si.id_tovar=p.id AND o.[Дата заказа]>=@start AND o.[Дата заказа]<@end)
-                    THEN 0 ELSE 1 END AS Discounted
-            FROM Products p LEFT JOIN Categories c ON p.id_category=c.id
-            LEFT JOIN Subcategories sub ON p.id_subcategory=sub.id
-            LEFT JOIN Manufactures m ON p.id_manufactures=m.id WHERE @id IS NULL OR p.id=@id",
-            new { start, end, id }).AsList();
+        var cmd = new SqlCommand(sql, db, tx);
+        foreach (var (name, value) in args)
+        {
+            var parameter = cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+            if (value is DateTime)
+                parameter.SqlDbType = SqlDbType.DateTime2;
+        }
+        return cmd;
     }
 
-    public ComboBoxItem[] LoadSizes(int id) => Connection.Query<ComboBoxItem>(@"
-        SELECT CAST(si.id AS int) AS Value, FORMAT(s.[Размер],'0.#','ru-RU') AS Size, CAST(si.count AS int) AS MaxCount
-        FROM Stock_items si JOIN Sizes s ON si.id_sizes=s.id
-        WHERE si.id_tovar=@id ORDER BY s.[Размер]", new { id }).ToArray();
-
-    public int Available(int id) => Connection.ExecuteScalar<int>("SELECT count FROM Stock_items WHERE id=@id", new { id });
-
-    public DataView Orders()
+    public static DataTable Query(string sql, params (string, object?)[] args)
     {
-        using var rows = Connection.ExecuteReader(@"SELECT o.id, o.[Дата заказа], u.[Фамилия], u.[Имя], u.[Отчество]
-            FROM Orders_import o JOIN Users u ON o.id_user=u.id ORDER BY o.[Дата заказа] DESC");
+        using var db = new SqlConnection(Connection);
+        using var cmd = Command(db, null, sql, args);
+        using var adapter = new SqlDataAdapter(cmd);
         var table = new DataTable();
-        table.Load(rows);
-        return table.DefaultView;
+        adapter.Fill(table);
+        return table;
     }
 
-    public OrderDraft LoadOrder(int id) => Connection.QuerySingleOrDefault<OrderDraft>(
-        "SELECT id, [Дата заказа] AS Date, id_user AS UserId FROM Orders_import WHERE id=@id", new { id })
-        ?? throw new InvalidOperationException("Заказ уже удалён. Обновите список заказов.");
-
-    public List<CartItem> OrderItems(int id) => Connection.Query<CartItem>(@"
-        SELECT si.id AS StockItemId, p.[Наименование товара] AS ProductName, m.[Производство] AS Manufacture,
-            FORMAT(s.[Размер],'0.#','ru-RU') AS SizeName, os.[Количество] AS Count, q.[Цена] AS Price, q.[Скидка] AS Discount
-        FROM Order_stock os JOIN Order_prices q ON q.id_order=os.id_order AND q.id_stock_items=os.id_stock_items
-        JOIN Stock_items si ON os.id_stock_items=si.id JOIN Products p ON si.id_tovar=p.id
-        JOIN Sizes s ON si.id_sizes=s.id LEFT JOIN Manufactures m ON p.id_manufactures=m.id
-        WHERE os.id_order=@id", new { id }).AsList();
-
-    public void ChangeDate(int id, DateTime date)
+    public static DataTable Products(int? id = null, string text = "", string category = "", bool descending = false)
     {
-        if (Database.ExecuteSql($"UPDATE Orders_import SET [Дата заказа]={date} WHERE id={id}") == 0)
-            throw new InvalidOperationException("Заказ уже удалён. Обновите список заказов.");
+        var today = DateTime.Today;
+        var end = new DateTime(today.Year, today.Month, 1);
+        // Полуоткрытый интервал включает весь последний день предыдущего месяца.
+        return Query(@"
+            SELECT p.id, p.[Наименование товара], p.Изображение, p.Состав, p.Описание, m.Производство,
+                c.Категория, sub.Подкатегория, p.Цена AS Прайс, sale.Скидка,
+                CAST(p.Цена*(100-sale.Скидка)/100 AS decimal(18,2)) AS Цена,
+                (SELECT ISNULL(SUM(count),0) FROM Stock_items WHERE id_tovar=p.id) AS Всего
+            FROM Products p JOIN Categories c ON c.id=p.id_category
+            LEFT JOIN Subcategories sub ON sub.id=p.id_subcategory
+            LEFT JOIN Manufactures m ON m.id=p.id_manufactures
+            CROSS APPLY (SELECT CASE WHEN EXISTS (SELECT 1 FROM Order_stock os
+                JOIN Orders_import o ON o.id=os.id_order JOIN Stock_items si ON si.id=os.id_stock_items
+                WHERE si.id_tovar=p.id AND o.[Дата заказа]>=@start AND o.[Дата заказа]<@end)
+                THEN 0 ELSE 25 END AS Скидка) sale
+            WHERE (@id IS NULL OR p.id=@id) AND (@cat='' OR c.Категория=@cat)
+              AND (@text='' OR CHARINDEX(@text,p.[Наименование товара])>0 OR CHARINDEX(@text,p.Описание)>0)
+            ORDER BY Цена " + (descending ? "DESC" : "ASC") + ", p.id",
+            ("@id", id), ("@cat", category), ("@text", text), ("@start", end.AddMonths(-1)), ("@end", end));
     }
 
-    public int SaveOrder(int userId, DateTime date, List<CartItem> items)
+    public static int SaveOrder(int customer, DateTime date, DataTable items)
     {
-        if (items.Count == 0 || items.Any(i => i.Count <= 0 || i.Price < 0 || i.Discount is not (0 or 25)))
-            throw new InvalidOperationException("Выберите товар, размер и положительное количество.");
-        using var tx = Database.BeginTransaction();
-        int id = Connection.ExecuteScalar<int>(@"INSERT INTO Orders_import ([Дата заказа],id_user)
-            OUTPUT INSERTED.id VALUES (@date,@userId)", new { date, userId }, tx.GetDbTransaction());
-        foreach (var item in items.OrderBy(i => i.StockItemId))
-            Connection.Execute(@"
-                UPDATE Stock_items SET count=count-@Count WHERE id=@StockItemId AND count>=@Count;
+        if (items.Rows.Count == 0 || items.AsEnumerable().Any(r => (int)r["Количество"] <= 0))
+            throw new InvalidOperationException("Добавьте товар и укажите положительное количество пар.");
+        using var db = new SqlConnection(Connection);
+        db.Open();
+        using var tx = db.BeginTransaction();
+        using var create = Command(db, tx, @"INSERT INTO Orders_import ([Дата заказа],id_user)
+            OUTPUT INSERTED.id VALUES (@date,@user)", ("@date", date), ("@user", customer));
+        int id = Convert.ToInt32(create.ExecuteScalar());
+        // Списание и фиксация цены должны пройти для всех позиций либо откатиться вместе.
+        foreach (DataRow row in items.Select("", "id"))
+        {
+            using var line = Command(db, tx, @"
+                UPDATE Stock_items SET count=count-@qty WHERE id=@stock AND count>=@qty;
                 IF @@ROWCOUNT=0 THROW 50002, N'Недостаточно товара. Обновите каталог и уменьшите количество.', 1;
-                INSERT INTO Order_stock (id_order,id_stock_items,[Количество]) VALUES (@id,@StockItemId,@Count);
-                INSERT INTO Order_prices (id_order,id_stock_items,[Цена],[Скидка]) VALUES (@id,@StockItemId,@Price,@Discount)",
-                new { id, item.StockItemId, item.Count, item.Price, item.Discount }, tx.GetDbTransaction());
+                INSERT INTO Order_stock (id_order,id_stock_items,Количество) VALUES (@id,@stock,@qty);
+                INSERT INTO Order_prices (id_order,id_stock_items,Цена,Скидка) VALUES (@id,@stock,@price,@discount)",
+                ("@id", id), ("@stock", row["id"]), ("@qty", row["Количество"]),
+                ("@price", row["Цена"]), ("@discount", row["Скидка"]));
+            line.ExecuteNonQuery();
+        }
         tx.Commit();
         return id;
     }
 
-    public void DeleteOrder(int id, int? stock = null)
+    public static void DeleteOrder(int id, int? stock = null)
     {
-        using var tx = Database.BeginTransaction();
-        Connection.Execute(@"SELECT id FROM Orders_import WITH (UPDLOCK) WHERE id=@id;
-            UPDATE si SET count=count+os.[Количество] FROM Stock_items si
+        using var db = new SqlConnection(Connection);
+        db.Open();
+        using var tx = db.BeginTransaction();
+        using var cmd = Command(db, tx, @"SELECT id FROM Orders_import WITH (UPDLOCK) WHERE id=@id;
+            UPDATE si SET count=count+os.Количество FROM Stock_items si
             JOIN Order_stock os ON si.id=os.id_stock_items
             WHERE os.id_order=@id AND (@stock IS NULL OR si.id=@stock);
             DELETE FROM Order_stock WHERE id_order=@id AND (@stock IS NULL OR id_stock_items=@stock);
             DELETE FROM Orders_import WHERE id=@id AND NOT EXISTS (SELECT 1 FROM Order_stock WHERE id_order=@id)",
-            new { id, stock }, tx.GetDbTransaction());
+            ("@id", id), ("@stock", stock));
+        cmd.ExecuteNonQuery();
         tx.Commit();
+    }
+
+    public static void ChangeDate(int id, DateTime date)
+    {
+        using var db = new SqlConnection(Connection);
+        db.Open();
+        using var cmd = Command(db, null, "UPDATE Orders_import SET [Дата заказа]=@date WHERE id=@id",
+            ("@date", date), ("@id", id));
+        if (cmd.ExecuteNonQuery() == 0)
+            throw new InvalidOperationException("Заказ уже удалён. Обновите список заказов.");
     }
 }
