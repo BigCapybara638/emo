@@ -15,6 +15,7 @@ public partial class MainWindow : Form
         userName.Text = User.Name;
         Text = heading.Text = picking ? $"Чудо Обувь — Выбор на {orderDate:dd.MM.yyyy}" : "Чудо Обувь — Каталог";
         tips.SetToolTip(exit, picking ? "Вернуться к заказу." : "Вернуться к окну входа.");
+        Ui.Hints(this, tips);
         cart.Visible = !picking && !User.Guest;
         orders.Visible = !picking && User.Staff;
         if (!picking)

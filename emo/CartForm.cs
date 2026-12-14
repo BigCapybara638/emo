@@ -11,6 +11,7 @@ public partial class CartForm : Form
         this.basket = basket;
         quantity.TextChanged += (_, _) => Ui.CheckQuantity(quantity, tips);
         tips.SetToolTip(back, forCustomer ? "Вернуться к заказам." : "Вернуться в каталог, сохранив корзину.");
+        Ui.Hints(this, tips);
         if (forCustomer)
             Text = "Чудо Обувь — Новый заказ";
         customer.DataSource = DBHelper.Query(@"SELECT id, CONCAT(Фамилия,' ',Имя,' ',Отчество) AS ФИО

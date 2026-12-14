@@ -12,6 +12,7 @@ public partial class ProductForm : Form
         this.basket = basket;
         count.TextChanged += (_, _) => Ui.CheckQuantity(count, tips);
         tips.SetToolTip(details, $"Цена на {orderDate ?? DateTime.Today:dd.MM.yyyy}");
+        Ui.Hints(this, tips);
         product = DBHelper.Products(id, date: orderDate).Rows[0];
         Ui.Photo(photo, product["Изображение"].ToString()!);
         var sizes = DBHelper.Query(@"SELECT si.id, s.Размер, si.count AS Доступно FROM Stock_items si

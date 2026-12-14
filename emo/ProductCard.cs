@@ -16,6 +16,7 @@ public partial class ProductCard : UserControl
         bool discount = (decimal)row["Цена"] < (decimal)row["Прайс"];
         oldPrice.Text = discount ? $"{row["Прайс"]:N2} ₽" : "";
         tips.SetToolTip(price, discount ? "Скидка 25%. В прошлом месяце заказов модели не было." : "Цена без скидки.");
+        Ui.Hints(this, tips);
         Click += open;
         foreach (Control child in Controls)
             child.Click += open;

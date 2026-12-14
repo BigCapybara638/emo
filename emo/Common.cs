@@ -10,6 +10,7 @@ static class Program
     {
         System.Globalization.CultureInfo.CurrentCulture = new("ru-RU");
         ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => MessageBox.Show(
             e.Exception is SqlException { Number: < 50000 } ? "Проверьте подключение к SQL Server и базу demo." : e.Exception.Message,
             "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -31,6 +32,19 @@ static class Ui
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "Resources");
     public static readonly Icon Icon = new(Path.Combine(Root, "icon.ico"));
     public static bool Ask(string text) => MessageBox.Show(text, "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+
+    public static void Hints(Control control, ToolTip tips)
+    {
+        tips.ShowAlways = true;
+        string text = tips.GetToolTip(control) ?? "";
+        if (text != "")
+        {
+            control.MouseEnter += (_, _) => tips.Show(text, control, control.PointToClient(Cursor.Position) + new Size(12, 22), 6000);
+            control.MouseLeave += (_, _) => tips.Hide(control);
+        }
+        foreach (Control child in control.Controls)
+            Hints(child, tips);
+    }
 
     public static void CheckQuantity(NumericUpDown box, ToolTip tips)
     {

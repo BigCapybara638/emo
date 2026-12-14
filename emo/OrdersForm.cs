@@ -6,6 +6,7 @@ public partial class OrdersForm : Form
     {
         InitializeComponent();
         Icon = Ui.Icon;
+        Ui.Hints(this, tips);
         dateLabel.Visible = date.Visible = save.Visible = remove.Visible = User.Admin;
         if (!User.Admin)
             addPosition.Left = items.Right - addPosition.Width;
