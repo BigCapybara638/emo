@@ -6,6 +6,8 @@ public partial class LoginForm : Form
     {
         InitializeComponent();
         Icon = Ui.Icon;
+        Ui.Hints(this, (txtLogin, "Введите логин из списка пользователей. Пароль не нужен."),
+            (btnEnter, "Открыть каталог и функции своей роли."), (btnGuest, "Просмотр, поиск и фильтрация без оформления заказов."));
         Ui.Photo(picLogo, "Logo.png");
     }
 

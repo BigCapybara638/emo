@@ -9,6 +9,12 @@ public partial class CartForm : Form
         InitializeComponent();
         Icon = Ui.Icon;
         this.basket = basket;
+        Ui.Hints(this, (customer, "Клиент, на которого оформляется заказ."), (date, "При изменении даты скидки и итог пересчитываются."),
+            (quantity, "Новое количество пар выбранной позиции."), (change, "Проверить остаток и изменить количество."),
+            (choose, "Найти модель в каталоге и выбрать размер."), (remove, "Убрать выбранную строку из заказа."),
+            (confirm, "Сохранить заказ и списать пары со склада."), (cancel, "Отказаться от всего заказа."),
+            (back, forCustomer ? "Вернуться к списку заказов." : "Вернуться в каталог, сохранив корзину."),
+            (grid, "Выберите товар для изменения количества или удаления."));
         if (User.Guest || (forCustomer && !User.Staff))
             throw new InvalidOperationException("Войдите под учётной записью с правом оформления заказа.");
         if (forCustomer)
@@ -20,7 +26,8 @@ public partial class CartForm : Form
         grid.DataBindingComplete += Ui.FormatGrid;
         grid.SelectionChanged += (_, _) => quantity.Value = (int)(Ui.Selected(grid)?["Количество"] ?? 1);
         grid.DataSource = basket;
-        choose.Click += (_, _) => Ui.Open(new MainWindow(basket, true), RefreshTotal);
+        date.ValueChanged += (_, _) => RefreshTotal();
+        choose.Click += (_, _) => Ui.Open(new MainWindow(basket, true, date.Value.Date), RefreshTotal);
         FormClosing += (_, e) =>
         {
             if (basket.Rows.Count == 0 || (!forCustomer && DialogResult != DialogResult.Abort))
@@ -34,6 +41,7 @@ public partial class CartForm : Form
 
     private void RefreshTotal()
     {
+        DBHelper.Reprice(basket, date.Value.Date);
         total.Text = $"Итого: {basket.AsEnumerable().Sum(r => (decimal)r["Сумма"]):N2} ₽";
         confirm.Enabled = remove.Enabled = change.Enabled = quantity.Enabled = basket.Rows.Count > 0;
         quantity.Value = (int)(Ui.Selected(grid)?["Количество"] ?? 1);
@@ -61,6 +69,7 @@ public partial class CartForm : Form
     {
         if (customer.SelectedValue is not int userId)
             throw new InvalidOperationException("Выберите клиента из списка.");
+        RefreshTotal();
         if (!Ui.Ask("Подтвердить заказ? " + total.Text))
             return;
         int id = DBHelper.SaveOrder(userId, date.Value.Date, basket);

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Calibri, sans-serif"><rect width="100%" height="100%" fill="white"/>
 <text x="40" y="57" font-size="36" fill="#164C55" font-weight="700">Чудо Обувь   /   ER-диаграмма базы данных demo</text>
-<text x="40" y="96" font-size="21" fill="#14343B" font-weight="400">PK — первичный ключ      FK — внешний ключ      1 — одна запись      N — множество записей      0..1 — не более одной записи</text>
+<text x="40" y="96" font-size="21" fill="#14343B" font-weight="400">PK — первичный ключ      FK — внешний ключ      1 — одна запись      N — множество записей</text>
 <rect x="40" y="145" width="260" height="120" rx="7" stroke="#90B6B7" stroke-width="2" fill="#F7FCFC"/><rect x="40" y="145" width="260" height="44" rx="6" fill="#164C55"/>
 <text x="56" y="174" font-size="23" fill="white" font-weight="700">Categories</text>
 <text x="54" y="217" font-size="16" fill="#087568" font-weight="700">PK</text>
@@ -91,16 +91,6 @@
 <text x="1295" y="577" font-size="20" fill="#14343B" font-weight="400">id_stock_items</text>
 <text x="1234" y="607" font-size="16" fill="#087568" font-weight="700"></text>
 <text x="1295" y="607" font-size="20" fill="#14343B" font-weight="400">Количество</text>
-<rect x="1220" y="145" width="335" height="180" rx="7" stroke="#90B6B7" stroke-width="2" fill="#F7FCFC"/><rect x="1220" y="145" width="335" height="44" rx="6" fill="#164C55"/>
-<text x="1236" y="174" font-size="23" fill="white" font-weight="700">Order_prices</text>
-<text x="1234" y="217" font-size="16" fill="#087568" font-weight="700">PK FK</text>
-<text x="1295" y="217" font-size="20" fill="#14343B" font-weight="400">id_order</text>
-<text x="1234" y="247" font-size="16" fill="#087568" font-weight="700">PK FK</text>
-<text x="1295" y="247" font-size="20" fill="#14343B" font-weight="400">id_stock_items</text>
-<text x="1234" y="277" font-size="16" fill="#087568" font-weight="700"></text>
-<text x="1295" y="277" font-size="20" fill="#14343B" font-weight="400">Цена</text>
-<text x="1234" y="307" font-size="16" fill="#087568" font-weight="700"></text>
-<text x="1295" y="307" font-size="20" fill="#14343B" font-weight="400">Скидка</text>
 <path d="M300,211 H345 V241 H390" fill="none" stroke="#368984" stroke-width="2.5"/>
 <text x="307" y="204" font-size="17" fill="#087568" font-weight="700">1</text>
 <text x="370" y="234" font-size="17" fill="#087568" font-weight="700">N</text>
@@ -128,13 +118,10 @@
 <path d="M1100,816 H1175 V541 H1220" fill="none" stroke="#368984" stroke-width="2.5"/>
 <text x="1107" y="809" font-size="17" fill="#087568" font-weight="700">1</text>
 <text x="1200" y="534" font-size="17" fill="#087568" font-weight="700">N</text>
-<path d="M1390,325 V475" stroke="#368984" stroke-width="2.5"/>
-<text x="1400" y="349" font-size="17" fill="#087568" font-weight="700">0..1</text>
-<text x="1400" y="466" font-size="17" fill="#087568" font-weight="700">1</text>
 <text x="1220" y="810" font-size="22" fill="#164C55" font-weight="700">Составной ключ</text>
 <text x="1220" y="845" font-size="20" fill="#14343B" font-weight="400">Пара id_order и id_stock_items</text>
-<text x="1220" y="873" font-size="20" fill="#14343B" font-weight="400">связывает позицию заказа</text>
-<text x="1220" y="901" font-size="20" fill="#14343B" font-weight="400">с ценой на дату оформления.</text>
-<text x="1220" y="929" font-size="20" fill="#14343B" font-weight="400">При удалении позиции SQL Server</text>
-<text x="1220" y="957" font-size="20" fill="#14343B" font-weight="400">удаляет и её цену.</text>
+<text x="1220" y="873" font-size="20" fill="#14343B" font-weight="400">определяет строку заказа.</text>
+<text x="1220" y="901" font-size="20" fill="#14343B" font-weight="400">Цена берётся из Products,</text>
+<text x="1220" y="929" font-size="20" fill="#14343B" font-weight="400">скидка рассчитывается на</text>
+<text x="1220" y="957" font-size="20" fill="#14343B" font-weight="400">дату из Orders_import.</text>
 </svg>

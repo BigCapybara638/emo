@@ -77,7 +77,7 @@ partial class MainWindow
         userName.Text = "Гость";
         search.Location = new Point(15, 105);
         search.Name = "search";
-        search.PlaceholderText = "Поиск...";
+        search.PlaceholderText = "Поиск по названию и описанию";
         search.Size = new Size(250, 27);
         search.TabIndex = 3;
         category.DropDownStyle = ComboBoxStyle.DropDownList;

@@ -5,12 +5,15 @@ public partial class ProductForm : Form
     private readonly DataTable basket;
     private readonly DataRow product;
 
-    public ProductForm(int id, DataTable basket)
+    public ProductForm(int id, DataTable basket, DateTime? orderDate = null)
     {
         InitializeComponent();
         Icon = Ui.Icon;
         this.basket = basket;
-        product = DBHelper.Products(id).AsEnumerable().FirstOrDefault()
+        Ui.Hints(this, (size, "Размер и остаток с учётом уже выбранных пар."), (count, "Укажите целое число пар в пределах остатка."),
+            (add, "Добавить выбранный размер и количество в заказ."), (close, "Вернуться в каталог."),
+            (photo, "Фотография выбранной модели."), (details, "Цена рассчитана на " + (orderDate ?? DateTime.Today).ToString("dd.MM.yyyy")));
+        product = DBHelper.Products(id, date: orderDate).AsEnumerable().FirstOrDefault()
             ?? throw new InvalidOperationException("Товар удалён. Вернитесь в каталог и выберите другую модель.");
         Ui.Photo(photo, product["Изображение"].ToString()!);
         var sizes = DBHelper.Query(@"SELECT si.id, s.Размер, si.count AS Доступно FROM Stock_items si
