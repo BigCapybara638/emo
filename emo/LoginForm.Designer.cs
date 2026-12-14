@@ -5,6 +5,7 @@ namespace emo;
 
 partial class LoginForm {
     private System.ComponentModel.IContainer components = null;
+    private ToolTip tips;
 
     protected override void Dispose(bool disposing) {
         if (disposing && (components != null)) {
@@ -16,6 +17,8 @@ partial class LoginForm {
     #region Windows Form Designer generated code
 
     private void InitializeComponent() {
+        components = new System.ComponentModel.Container();
+        tips = new ToolTip(components);
         picLogo = new PictureBox();
         lblHint = new Label();
         txtLogin = new TextBox();
@@ -78,6 +81,9 @@ partial class LoginForm {
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Чудо Обувь — Авторизация";
         ((System.ComponentModel.ISupportInitialize)picLogo).EndInit();
+        tips.SetToolTip(txtLogin, "Введите логин из списка пользователей. Пароль не нужен.");
+        tips.SetToolTip(btnEnter, "Открыть каталог и функции своей роли.");
+        tips.SetToolTip(btnGuest, "Просмотр, поиск и фильтрация без оформления заказов.");
         ResumeLayout(false);
         PerformLayout();
     }

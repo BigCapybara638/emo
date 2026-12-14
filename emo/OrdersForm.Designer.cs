@@ -6,6 +6,7 @@ namespace emo;
 partial class OrdersForm
 {
     private System.ComponentModel.IContainer components = null;
+    private ToolTip tips;
     private DataGridView orders;
     private DataGridView items;
     private DateTimePicker date;
@@ -28,6 +29,8 @@ partial class OrdersForm
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
+        tips = new ToolTip(components);
         orders = new DataGridView();
         items = new DataGridView();
         date = new DateTimePicker();
@@ -164,6 +167,15 @@ partial class OrdersForm
         Text = "Чудо Обувь — Заказы";
         ((System.ComponentModel.ISupportInitialize)orders).EndInit();
         ((System.ComponentModel.ISupportInitialize)items).EndInit();
+        tips.SetToolTip(orders, "Выберите заказ, чтобы увидеть его состав ниже.");
+        tips.SetToolTip(items, "Цена за пару и сумма рассчитаны на дату выбранного заказа.");
+        tips.SetToolTip(add, "Создать новый заказ для клиента.");
+        tips.SetToolTip(delete, "Удалить заказ и вернуть все пары на склад.");
+        tips.SetToolTip(addPosition, "Выбрать в каталоге модель, размер и количество для текущего заказа.");
+        tips.SetToolTip(remove, "Вернуть выбранную позицию на склад.");
+        tips.SetToolTip(date, "Новая дата выбранного заказа.");
+        tips.SetToolTip(save, "Сохранить дату и пересчитать цены и суммы заказов.");
+        tips.SetToolTip(back, "Вернуться в каталог.");
         ResumeLayout(false);
     }
 }

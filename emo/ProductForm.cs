@@ -10,17 +10,15 @@ public partial class ProductForm : Form
         InitializeComponent();
         Icon = Ui.Icon;
         this.basket = basket;
-        Ui.Hints(this, (size, "Размер и остаток с учётом уже выбранных пар."), (count, "Укажите целое число пар в пределах остатка."),
-            (add, "Добавить выбранный размер и количество в заказ."), (close, "Вернуться в каталог."),
-            (photo, "Фотография выбранной модели."), (details, "Цена рассчитана на " + (orderDate ?? DateTime.Today).ToString("dd.MM.yyyy")));
-        product = DBHelper.Products(id, date: orderDate).AsEnumerable().FirstOrDefault()
-            ?? throw new InvalidOperationException("Товар удалён. Вернитесь в каталог и выберите другую модель.");
+        count.TextChanged += (_, _) => Ui.CheckQuantity(count, tips);
+        tips.SetToolTip(details, $"Цена на {orderDate ?? DateTime.Today:dd.MM.yyyy}");
+        product = DBHelper.Products(id, date: orderDate).Rows[0];
         Ui.Photo(photo, product["Изображение"].ToString()!);
         var sizes = DBHelper.Query(@"SELECT si.id, s.Размер, si.count AS Доступно FROM Stock_items si
             JOIN Sizes s ON si.id_sizes=s.id WHERE si.id_tovar=@id ORDER BY s.Размер", ("@id", id));
         var range = string.Join(", ", sizes.AsEnumerable().Select(r => $"{r["Размер"]:0.#}"));
         details.Text = $"{product["Производство"]} | {product["Наименование товара"]}\n\nЦена: {product["Цена"]:N2} ₽" +
-            ((int)product["Скидка"] > 0 ? "  (скидка 25%)" : "") +
+            ((decimal)product["Цена"] < (decimal)product["Прайс"] ? "  (скидка 25%)" : "") +
             $"\nКатегория: {product["Категория"]}\nПодкатегория: {product["Подкатегория"]}\nСостав: {product["Состав"]}" +
             $"\nРазмерный ряд: {range}\n\nОписание: {product["Описание"]}";
         lblSize.Visible = size.Visible = lblCount.Visible = count.Visible = add.Visible = !User.Guest;
@@ -41,15 +39,12 @@ public partial class ProductForm : Form
 
     private void AddItem(object? sender, EventArgs e)
     {
-        if (User.Guest || size.SelectedItem is not DataRowView selected)
-            return;
+        var selected = (DataRowView)size.SelectedItem!;
         int qty = (int)count.Value;
         var row = basket.Rows.Find(selected["id"]);
         if (row == null)
             basket.Rows.Add(selected["id"], product["Наименование товара"], product["Производство"],
-                selected["Размер"], qty, product["Цена"], product["Скидка"]);
-        else if (!row["Цена"].Equals(product["Цена"]) || !row["Скидка"].Equals(product["Скидка"]))
-            throw new InvalidOperationException("Цена изменилась. Удалите прежнюю позицию из корзины и добавьте её заново.");
+                selected["Размер"], qty, product["Цена"]);
         else
             row["Количество"] = (int)row["Количество"] + qty;
         DialogResult = DialogResult.OK;

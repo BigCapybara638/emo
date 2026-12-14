@@ -6,6 +6,7 @@ namespace emo;
 partial class ProductForm
 {
     private System.ComponentModel.IContainer components = null;
+    private ToolTip tips;
     private PictureBox photo;
     private Label details;
     private Panel infoPanel;
@@ -25,6 +26,8 @@ partial class ProductForm
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
+        tips = new ToolTip(components);
         photo = new PictureBox();
         infoPanel = new Panel();
         details = new Label();
@@ -110,6 +113,11 @@ partial class ProductForm
         StartPosition = FormStartPosition.CenterParent;
         Text = "Чудо Обувь — Карточка товара";
         ((System.ComponentModel.ISupportInitialize)photo).EndInit();
+        tips.SetToolTip(size, "Размер и остаток с учётом уже выбранных пар.");
+        tips.SetToolTip(count, "Укажите целое число пар в пределах остатка.");
+        tips.SetToolTip(add, "Добавить выбранный размер и количество в заказ.");
+        tips.SetToolTip(close, "Вернуться в каталог.");
+        tips.SetToolTip(photo, "Фотография выбранной модели.");
         ResumeLayout(false);
     }
 }

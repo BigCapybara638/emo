@@ -9,14 +9,8 @@ public partial class CartForm : Form
         InitializeComponent();
         Icon = Ui.Icon;
         this.basket = basket;
-        Ui.Hints(this, (customer, "Клиент, на которого оформляется заказ."), (date, "При изменении даты скидки и итог пересчитываются."),
-            (quantity, "Новое количество пар выбранной позиции."), (change, "Проверить остаток и изменить количество."),
-            (choose, "Найти модель в каталоге и выбрать размер."), (remove, "Убрать выбранную строку из заказа."),
-            (confirm, "Сохранить заказ и списать пары со склада."), (cancel, "Отказаться от всего заказа."),
-            (back, forCustomer ? "Вернуться к списку заказов." : "Вернуться в каталог, сохранив корзину."),
-            (grid, "Выберите товар для изменения количества или удаления."));
-        if (User.Guest || (forCustomer && !User.Staff))
-            throw new InvalidOperationException("Войдите под учётной записью с правом оформления заказа.");
+        quantity.TextChanged += (_, _) => Ui.CheckQuantity(quantity, tips);
+        tips.SetToolTip(back, forCustomer ? "Вернуться к заказам." : "Вернуться в каталог, сохранив корзину.");
         if (forCustomer)
             Text = "Чудо Обувь — Новый заказ";
         customer.DataSource = DBHelper.Query(@"SELECT id, CONCAT(Фамилия,' ',Имя,' ',Отчество) AS ФИО
@@ -27,7 +21,7 @@ public partial class CartForm : Form
         grid.SelectionChanged += (_, _) => quantity.Value = (int)(Ui.Selected(grid)?["Количество"] ?? 1);
         grid.DataSource = basket;
         date.ValueChanged += (_, _) => RefreshTotal();
-        choose.Click += (_, _) => Ui.Open(new MainWindow(basket, true, date.Value.Date), RefreshTotal);
+        choose.Click += (_, _) => Ui.Open(new MainWindow(basket, date.Value.Date), RefreshTotal);
         FormClosing += (_, e) =>
         {
             if (basket.Rows.Count == 0 || (!forCustomer && DialogResult != DialogResult.Abort))
@@ -49,8 +43,7 @@ public partial class CartForm : Form
 
     private void ChangeQuantity(object? sender, EventArgs e)
     {
-        if (Ui.Selected(grid) is not DataRow row)
-            return;
+        var row = Ui.Selected(grid)!;
         var stock = DBHelper.Query("SELECT count FROM Stock_items WHERE id=@id", ("@id", row["id"]));
         if (stock.Rows.Count == 0 || quantity.Value > (int)stock.Rows[0][0])
             throw new InvalidOperationException("Недостаточно товара на складе. Уменьшите количество или удалите позицию.");
@@ -60,19 +53,17 @@ public partial class CartForm : Form
 
     private void RemoveItem(object? sender, EventArgs e)
     {
-        if (Ui.Selected(grid) is DataRow row && Ui.Ask("Удалить выбранную позицию из корзины?"))
-            basket.Rows.Remove(row);
+        if (Ui.Ask("Удалить выбранную позицию из корзины?"))
+            basket.Rows.Remove(Ui.Selected(grid)!);
         RefreshTotal();
     }
 
     private void ConfirmOrder(object? sender, EventArgs e)
     {
-        if (customer.SelectedValue is not int userId)
-            throw new InvalidOperationException("Выберите клиента из списка.");
         RefreshTotal();
         if (!Ui.Ask("Подтвердить заказ? " + total.Text))
             return;
-        int id = DBHelper.SaveOrder(userId, date.Value.Date, basket);
+        int id = DBHelper.SaveOrder((int)customer.SelectedValue!, date.Value.Date, basket);
         basket.Clear();
         Ui.Info($"Заказ №{id} оформлен.");
         Close();

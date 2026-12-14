@@ -6,6 +6,7 @@ namespace emo;
 partial class MainWindow
 {
     private System.ComponentModel.IContainer components = null;
+    private ToolTip tips;
     private Panel top;
     private PictureBox logo;
     private Label heading;
@@ -27,6 +28,8 @@ partial class MainWindow
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
+        tips = new ToolTip(components);
         top = new Panel();
         logo = new PictureBox();
         heading = new Label();
@@ -138,6 +141,11 @@ partial class MainWindow
         top.ResumeLayout(false);
         top.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)logo).EndInit();
+        tips.SetToolTip(search, "Поиск по наименованию и описанию при вводе.");
+        tips.SetToolTip(category, "Ограничить каталог категорией. «Все категории» сбрасывает фильтр.");
+        tips.SetToolTip(sort, "Сортировать по цене с учётом скидки.");
+        tips.SetToolTip(cart, "Изменить количество, удалить позицию или подтвердить заказ.");
+        tips.SetToolTip(orders, "Открыть заказы и их состав.");
         ResumeLayout(false);
     }
 }

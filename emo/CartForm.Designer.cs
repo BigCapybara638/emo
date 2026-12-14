@@ -6,6 +6,7 @@ namespace emo;
 partial class CartForm
 {
     private System.ComponentModel.IContainer components = null;
+    private ToolTip tips;
     private DataGridView grid;
     private Label total;
     private Button confirm;
@@ -30,6 +31,8 @@ partial class CartForm
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
+        tips = new ToolTip(components);
         grid = new DataGridView();
         total = new Label();
         confirm = new Button();
@@ -161,6 +164,15 @@ partial class CartForm
         StartPosition = FormStartPosition.CenterParent;
         Text = "Чудо Обувь — Корзина";
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
+        tips.SetToolTip(customer, "Клиент, на которого оформляется заказ.");
+        tips.SetToolTip(date, "При изменении даты скидки и итог пересчитываются.");
+        tips.SetToolTip(quantity, "Новое количество пар выбранной позиции.");
+        tips.SetToolTip(change, "Проверить остаток и изменить количество.");
+        tips.SetToolTip(choose, "Найти модель в каталоге и выбрать размер.");
+        tips.SetToolTip(remove, "Убрать выбранную строку из заказа.");
+        tips.SetToolTip(confirm, "Сохранить заказ и списать пары со склада.");
+        tips.SetToolTip(cancel, "Отказаться от всего заказа.");
+        tips.SetToolTip(grid, "Выберите товар для изменения количества или удаления.");
         ResumeLayout(false);
     }
 }

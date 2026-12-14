@@ -2,6 +2,15 @@ namespace emo;
 
 partial class ProductCard
 {
+    private System.ComponentModel.IContainer components = null;
+    private ToolTip tips;
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && components != null)
+            components.Dispose();
+        base.Dispose(disposing);
+    }
+
     private PictureBox photo;
     private Label title;
     private Label details;
@@ -10,6 +19,8 @@ partial class ProductCard
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
+        tips = new ToolTip(components);
         photo = new PictureBox();
         title = new Label();
         details = new Label();
@@ -58,6 +69,11 @@ partial class ProductCard
         Name = "ProductCard";
         Size = new Size(886, 144);
         ((System.ComponentModel.ISupportInitialize)photo).EndInit();
+        tips.SetToolTip(this, "Открыть карточку товара.");
+        tips.SetToolTip(photo, "Посмотреть модель и размеры.");
+        tips.SetToolTip(title, "Открыть полное описание модели.");
+        tips.SetToolTip(details, "Посмотреть остатки по размерам.");
+        tips.SetToolTip(oldPrice, "Исходная цена из каталога.");
         ResumeLayout(false);
     }
 }

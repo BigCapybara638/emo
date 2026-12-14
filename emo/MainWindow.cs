@@ -2,22 +2,19 @@ namespace emo;
 
 public partial class MainWindow : Form
 {
-    public MainWindow(DataTable basket, bool picking = false, DateTime? orderDate = null, bool single = false)
+    public MainWindow(DataTable basket, DateTime? orderDate = null, bool single = false)
     {
         InitializeComponent();
-        void UpdateCount() => cart.Text = $"Корзина ({basket.Rows.Count})";
-        if (picking)
-            exit.Text = "Назад";
+        bool picking = orderDate.HasValue;
+        var counter = picking ? exit : cart;
+        string label = picking ? "Назад" : "Корзина";
+        void UpdateCount() => counter.Text = $"{label} ({basket.Rows.Count})";
+
         Icon = Ui.Icon;
         Ui.Photo(logo, "Logo.png");
         userName.Text = User.Name;
-        Text = heading.Text = picking ? "Чудо Обувь — Выбор товара" : "Чудо Обувь — Каталог";
-        Ui.Hints(this, (search, "Поиск по наименованию и описанию при вводе."),
-            (category, "Ограничить каталог категорией. «Все категории» сбрасывает фильтр."),
-            (sort, "Сортировать по цене с учётом скидки."), (cart, "Изменить количество, удалить позицию или подтвердить заказ."),
-            (orders, "Открыть заказы и их состав."), (exit, picking ? "Вернуться к заказу." : "Вернуться к окну входа."));
-        if (orderDate.HasValue)
-            heading.Text = $"Выбор товара на {orderDate:dd.MM.yyyy}";
+        Text = heading.Text = picking ? $"Чудо Обувь — Выбор на {orderDate:dd.MM.yyyy}" : "Чудо Обувь — Каталог";
+        tips.SetToolTip(exit, picking ? "Вернуться к заказу." : "Вернуться к окну входа.");
         cart.Visible = !picking && !User.Guest;
         orders.Visible = !picking && User.Staff;
         if (!picking)
@@ -28,28 +25,24 @@ public partial class MainWindow : Form
         search.TextChanged += (_, _) => Reload();
         category.SelectedIndexChanged += (_, _) => Reload();
         sort.SelectedIndexChanged += (_, _) => Reload();
-        Reload();
         cart.Click += (_, _) => Ui.Open(new CartForm(basket), Reload);
         orders.Click += (_, _) => Ui.Open(new OrdersForm(), Reload);
+        Reload();
 
         void Reload()
         {
             UpdateCount();
-            var products = DBHelper.Products(null, search.Text.Trim(), category.SelectedIndex > 0 ? category.Text : "", sort.SelectedIndex == 1, orderDate);
+            string filter = category.SelectedIndex == 0 ? "" : category.Text;
+            var products = DBHelper.Products(null, search.Text.Trim(), filter, sort.SelectedIndex == 1, orderDate);
             while (list.Controls.Count > 0)
                 list.Controls[0].Dispose();
             foreach (DataRow row in products.Rows)
                 list.Controls.Add(new ProductCard(row, (_, _) =>
                 {
-                    using var card = new ProductForm((int)row["id"], basket, orderDate);
-                    if (card.ShowDialog(this) != DialogResult.OK)
-                        return;
-                    if (single)
+                    var result = Ui.Open(new ProductForm((int)row["id"], basket, orderDate));
+                    if (single && result == DialogResult.OK)
                         DialogResult = DialogResult.OK;
-                    else if (picking)
-                        exit.Text = $"Назад ({basket.Rows.Count})";
-                    else
-                        UpdateCount();
+                    UpdateCount();
                 }));
         }
     }
