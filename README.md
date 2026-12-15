@@ -1,17 +1,3 @@
-# Чудо Обувь · WinForms
-
-Ветка `exam/lite-kim` содержит приложение для оформления заказов обуви на C#,
-.NET 10 и SQL Server. Пять форм открываются в конструкторе Windows Forms.
-Запросы выполняются через ADO.NET. Единственный прямой пакет NuGet —
-`Microsoft.Data.SqlClient` 6.1.8.
-
-## Запуск
-
-1. Установите .NET 10 SDK и компонент Visual Studio «Разработка классических приложений .NET».
-2. Подготовьте БД по инструкции ниже. [ER-диаграмма в PDF](docs/ER.pdf) и [исходник SVG](docs/ER.svg).
-3. Откройте `emo.slnx`, восстановите пакеты и нажмите F5. При работе без интернета
-   потребуются локальные копии пакета и его зависимостей.
-
 ## База данных
 
 Скрипт [database/import.sql](database/import.sql) подготовлен из `import.xlsx` и содержит
@@ -98,7 +84,3 @@
 dotnet build emo.slnx -c Release
 dotnet publish emo/emo.csproj -c Release -o artifacts/app
 ```
-
-Запускайте `artifacts/app/emo.exe` на Windows с .NET 10 Desktop Runtime.
-Переносите всю папку публикации вместе с DLL, `runtimes` и `Resources`.
-[Проверка по КИМ](docs/kim-checklist.md).
