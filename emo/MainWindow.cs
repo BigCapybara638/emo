@@ -1,21 +1,15 @@
 namespace emo;
 
-public partial class MainWindow : Form
-{
-    public MainWindow(DataTable basket, DateTime? orderDate = null, bool single = false)
-    {
+public partial class MainWindow : Form {
+    public MainWindow(DataTable basket, DateTime? orderDate = null, bool single = false) {
         InitializeComponent();
         bool picking = orderDate.HasValue;
-        var counter = picking ? exit : cart;
-        string label = picking ? "Назад" : "Корзина";
-        void UpdateCount() => counter.Text = $"{label} ({basket.Rows.Count})";
-
-        Icon = Ui.Icon;
+        exit.Text = picking ? "Назад" : "Выйти";
         Ui.Photo(logo, "Logo.png");
         userName.Text = User.Name;
         Text = heading.Text = picking ? $"Чудо Обувь — Выбор на {orderDate:dd.MM.yyyy}" : "Чудо Обувь — Каталог";
         tips.SetToolTip(exit, picking ? "Вернуться к заказу." : "Вернуться к окну входа.");
-        Ui.Hints(this, tips);
+        Ui.Setup(this, tips);
         cart.Visible = !picking && !User.Guest;
         orders.Visible = !picking && User.Staff;
         if (!picking)
@@ -30,20 +24,19 @@ public partial class MainWindow : Form
         orders.Click += (_, _) => Ui.Open(new OrdersForm(), Reload);
         Reload();
 
-        void Reload()
-        {
-            UpdateCount();
+        void CountItems() => cart.Text = $"Корзина ({basket.Rows.Count})";
+        void Reload() {
+            CountItems();
             string filter = category.SelectedIndex == 0 ? "" : category.Text;
             var products = DBHelper.Products(null, search.Text.Trim(), filter, sort.SelectedIndex == 1, orderDate);
             while (list.Controls.Count > 0)
                 list.Controls[0].Dispose();
             foreach (DataRow row in products.Rows)
-                list.Controls.Add(new ProductCard(row, (_, _) =>
-                {
+                list.Controls.Add(new ProductCard(row, (_, _) => {
                     var result = Ui.Open(new ProductForm((int)row["id"], basket, orderDate));
+                    CountItems();
                     if (single && result == DialogResult.OK)
                         DialogResult = DialogResult.OK;
-                    UpdateCount();
                 }));
         }
     }

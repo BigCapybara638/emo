@@ -61,7 +61,9 @@ partial class ProductForm
         lblSize.Size = new Size(80, 24);
         lblSize.TabIndex = 2;
         lblSize.Text = "Размер:";
-        size.DisplayMember = "Выбор";
+        size.DisplayMember = "Размер";
+        size.FormattingEnabled = true;
+        size.FormatString = "0.#";
         size.DropDownStyle = ComboBoxStyle.DropDownList;
         size.Location = new Point(105, 407);
         size.Name = "size";
@@ -113,7 +115,7 @@ partial class ProductForm
         StartPosition = FormStartPosition.CenterParent;
         Text = "Чудо Обувь — Карточка товара";
         ((System.ComponentModel.ISupportInitialize)photo).EndInit();
-        tips.SetToolTip(size, "Размер и остаток с учётом уже выбранных пар.");
+        tips.SetToolTip(size, "Размеры в наличии с учётом выбранных пар.");
         tips.SetToolTip(count, "Укажите целое число пар в пределах остатка.");
         tips.SetToolTip(add, "Добавить выбранный размер и количество в заказ.");
         tips.SetToolTip(close, "Вернуться в каталог.");

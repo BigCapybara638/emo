@@ -58,7 +58,7 @@ partial class LoginForm {
         btnGuest.TabIndex = 4;
         btnGuest.Text = "Войти как гость";
         btnGuest.UseVisualStyleBackColor = false;
-        btnGuest.Click += GuestSignIn;
+        btnGuest.Click += SignIn;
         lblGuestHint.AutoSize = true;
         lblGuestHint.Location = new Point(60, 265);
         lblGuestHint.Name = "lblGuestHint";

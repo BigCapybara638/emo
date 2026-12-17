@@ -3,11 +3,9 @@ using Microsoft.Data.SqlClient;
 
 namespace emo;
 
-static class Program
-{
+static class Program {
     [STAThread]
-    static void Main()
-    {
+    static void Main() {
         System.Globalization.CultureInfo.CurrentCulture = new("ru-RU");
         ApplicationConfiguration.Initialize();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -18,51 +16,49 @@ static class Program
     }
 }
 
-static class User
-{
+static class User {
     public static int Id, Role;
     public static string Name = "Гость";
     public static bool Staff => Role is 1 or 2;
     public static bool Admin => Role == 1;
     public static bool Guest => Id == 0;
+    public static void Reset() => (Id, Role, Name) = (0, 0, "Гость");
 }
 
-static class Ui
-{
+static class Ui {
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "Resources");
-    public static readonly Icon Icon = new(Path.Combine(Root, "icon.ico"));
+    private static readonly Icon Icon = new(Path.Combine(Root, "icon.ico"));
     public static bool Ask(string text) => MessageBox.Show(text, "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
 
-    public static void Hints(Control control, ToolTip tips)
-    {
+    public static void Setup(Control control, ToolTip tips) {
+        if (control is Form form)
+            form.Icon = Icon;
+        if (control is DataGridView grid)
+            grid.DataBindingComplete += FormatGrid;
+        if (control is NumericUpDown box)
+            box.TextChanged += (_, _) => CheckQuantity(box, tips);
         tips.ShowAlways = true;
         string text = tips.GetToolTip(control) ?? "";
-        if (text != "")
-        {
+        if (text != "") {
             control.MouseEnter += (_, _) => tips.Show(text, control, control.PointToClient(Cursor.Position) + new Size(12, 22), 6000);
             control.MouseLeave += (_, _) => tips.Hide(control);
         }
         foreach (Control child in control.Controls)
-            Hints(child, tips);
+            Setup(child, tips);
     }
 
-    public static void CheckQuantity(NumericUpDown box, ToolTip tips)
-    {
+    private static void CheckQuantity(NumericUpDown box, ToolTip tips) {
         if (box.Text != "" && (!int.TryParse(box.Text, out int n) || n < 1 || n > box.Maximum))
             tips.Show($"Введите целое число от 1 до {box.Maximum}.", box, 0, box.Height, 3000);
     }
 
-    public static void Info(string text) => MessageBox.Show(text, "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-    public static void Photo(PictureBox box, string name)
-    {
+    public static void Photo(PictureBox box, string name) {
         var path = Path.Combine(Root, Path.GetFileName(name.Trim()));
         box.Image = Image.FromFile(File.Exists(path) ? path : Path.Combine(Root, "picture.png"));
         box.Disposed += (_, _) => box.Image.Dispose();
     }
 
-    public static DialogResult Open(Form form, Action? refresh = null)
-    {
+    public static DialogResult Open(Form form, Action? refresh = null) {
         using var dialog = form;
         var result = dialog.ShowDialog(Form.ActiveForm);
         refresh?.Invoke();
@@ -71,11 +67,8 @@ static class Ui
 
     public static DataRow? Selected(DataGridView grid) => (grid.CurrentRow?.DataBoundItem as DataRowView)?.Row;
 
-    public static void FormatGrid(object? sender, DataGridViewBindingCompleteEventArgs e)
-    {
-        var grid = (DataGridView)sender!;
-        foreach (DataGridViewColumn col in grid.Columns)
-        {
+    private static void FormatGrid(object? sender, DataGridViewBindingCompleteEventArgs e) {
+        foreach (DataGridViewColumn col in ((DataGridView)sender!).Columns) {
             col.Visible = col.Name != "id";
             col.DefaultCellStyle.Format = col.Name == "Размер" ? "0.#" : col.ValueType == typeof(decimal) ? "N2" : "";
             col.HeaderText = col.Name switch { "Цена" => "Цена за пару", "Итого" => "Итого, ₽", _ => col.Name };
@@ -84,21 +77,19 @@ static class Ui
     }
 }
 
-public static class DBHelper
-{
+public static class DBHelper {
+    public const string Users = "SELECT id,id_role,CONCAT(Фамилия,' ',Имя,' ',Отчество) AS ФИО FROM Users ";
     private static readonly string Connection = Environment.GetEnvironmentVariable("EMO_CONNECTION")
         ?? @"Server=.;Database=demo;Integrated Security=True;TrustServerCertificate=True";
 
-    private static SqlCommand Command(SqlConnection db, SqlTransaction? tx, string sql, params (string, object?)[] args)
-    {
+    private static SqlCommand Command(SqlConnection db, SqlTransaction? tx, string sql, params (string, object?)[] args) {
         var cmd = new SqlCommand(sql, db, tx);
         foreach (var (name, value) in args)
             cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
         return cmd;
     }
 
-    public static DataTable Query(string sql, params (string, object?)[] args)
-    {
+    public static DataTable Query(string sql, params (string, object?)[] args) {
         using var db = new SqlConnection(Connection);
         using var cmd = Command(db, null, sql, args);
         using var adapter = new SqlDataAdapter(cmd);
@@ -126,8 +117,7 @@ public static class DBHelper
         GROUP BY o.id,o.[Дата заказа],u.Фамилия,u.Имя,u.Отчество ORDER BY o.[Дата заказа] DESC,o.id DESC");
 
     // Без номера получаем пустую таблицу той же структуры для корзины.
-    public static DataTable OrderItems(int? id = null)
-    {
+    public static DataTable OrderItems(int? id = null) {
         var rows = Query(LinesSql + " WHERE os.id_order=@id", ("@id", id));
         rows.Columns.Remove("id_order");
         rows.PrimaryKey = [rows.Columns["id"]!];
@@ -135,8 +125,7 @@ public static class DBHelper
         return rows;
     }
 
-    public static void Reprice(DataTable basket, DateTime date)
-    {
+    public static void Reprice(DataTable basket, DateTime date) {
         if (basket.Rows.Count == 0)
             return;
         var prices = Query($@"SELECT si.id, {PriceSql("@date")} FROM Stock_items si
@@ -158,8 +147,7 @@ public static class DBHelper
             ORDER BY Цена {(descending ? "DESC" : "ASC")}, p.id",
             ("@id", id), ("@cat", category), ("@text", text), ("@date", date ?? DateTime.Today));
 
-    public static int SaveOrder(int? customer, DateTime date, DataTable items, int? orderId = null)
-    {
+    public static int SaveOrder(int? customer, DateTime date, DataTable items, int? orderId = null) {
         using var db = new SqlConnection(Connection);
         db.Open();
         using var tx = db.BeginTransaction();
@@ -169,8 +157,7 @@ public static class DBHelper
             ("@date", date), ("@user", customer), ("@id", orderId));
         int id = (int)(header.ExecuteScalar() ?? throw new InvalidOperationException("Заказ изменён или удалён. Обновите список."));
         // При нехватке любой позиции вся операция откатится вместе со списанием пар.
-        foreach (DataRow row in items.Rows)
-        {
+        foreach (DataRow row in items.Rows) {
             using var line = Command(db, tx, @"
                 UPDATE Stock_items SET count=count-@qty WHERE id=@stock AND @qty>0 AND count>=@qty;
                 IF @@ROWCOUNT=0 THROW 50002, N'Недостаточно товара. Обновите каталог и уменьшите количество.', 1;
@@ -183,20 +170,14 @@ public static class DBHelper
         return id;
     }
 
-    public static void DeleteOrder(int id, int? stock = null)
-    {
-        using var db = new SqlConnection(Connection);
-        db.Open();
-        using var tx = db.BeginTransaction();
-        using var cmd = Command(db, tx, @"
-            SELECT id FROM Orders_import WITH (UPDLOCK) WHERE id=@id;
-            UPDATE si SET count=count+os.Количество FROM Stock_items si
-            JOIN Order_stock os ON si.id=os.id_stock_items
-            WHERE os.id_order=@id AND (@stock IS NULL OR si.id=@stock);
-            DELETE FROM Order_stock WHERE id_order=@id AND (@stock IS NULL OR id_stock_items=@stock);
-            DELETE FROM Orders_import WHERE id=@id AND NOT EXISTS (SELECT 1 FROM Order_stock WHERE id_order=@id)",
-            ("@id", id), ("@stock", stock));
-        cmd.ExecuteNonQuery();
-        tx.Commit();
-    }
+    public static void DeleteOrder(int id, int? stock = null) => Query(@"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        SELECT id FROM Orders_import WITH (UPDLOCK) WHERE id=@id;
+        UPDATE si SET count=count+os.Количество FROM Stock_items si
+        JOIN Order_stock os ON si.id=os.id_stock_items
+        WHERE os.id_order=@id AND (@stock IS NULL OR si.id=@stock);
+        DELETE FROM Order_stock WHERE id_order=@id AND (@stock IS NULL OR id_stock_items=@stock);
+        DELETE FROM Orders_import WHERE id=@id AND NOT EXISTS (SELECT 1 FROM Order_stock WHERE id_order=@id);
+        COMMIT;", ("@id", id), ("@stock", stock));
 }

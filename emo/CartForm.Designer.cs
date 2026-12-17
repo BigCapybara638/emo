@@ -41,14 +41,14 @@ partial class CartForm
         ((System.ComponentModel.ISupportInitialize)grid).BeginInit();
         SuspendLayout();
         remove = new Button();
-        remove.Click += RemoveItem;
+        remove.Click += EditItem;
         remove.Name = "remove";
         remove.Location = new Point(705, 350);
         remove.Size = new Size(190, 38);
         remove.Text = "Удалить позицию";
         remove.BackColor = Color.FromArgb(210, 246, 231);
         change = new Button();
-        change.Click += ChangeQuantity;
+        change.Click += EditItem;
         change.Name = "change";
         change.Location = new Point(500, 350);
         change.Size = new Size(195, 38);
@@ -82,6 +82,7 @@ partial class CartForm
         grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(210, 246, 231);
         grid.DefaultCellStyle.SelectionForeColor = Color.Black;
+        grid.ShowCellToolTips = false;
         grid.AllowUserToAddRows = false;
         grid.AllowUserToDeleteRows = false;
         grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;

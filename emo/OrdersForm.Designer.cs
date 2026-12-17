@@ -46,6 +46,7 @@ partial class OrdersForm
         orders.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         orders.DefaultCellStyle.SelectionBackColor = Color.FromArgb(210, 246, 231);
         orders.DefaultCellStyle.SelectionForeColor = Color.Black;
+        orders.ShowCellToolTips = false;
         orders.AllowUserToAddRows = false;
         orders.AllowUserToDeleteRows = false;
         orders.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -65,6 +66,7 @@ partial class OrdersForm
         items.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         items.DefaultCellStyle.SelectionBackColor = Color.FromArgb(210, 246, 231);
         items.DefaultCellStyle.SelectionForeColor = Color.Black;
+        items.ShowCellToolTips = false;
         items.AllowUserToAddRows = false;
         items.AllowUserToDeleteRows = false;
         items.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -93,6 +95,7 @@ partial class OrdersForm
         add.UseVisualStyleBackColor = false;
         delete.BackColor = Color.FromArgb(210, 246, 231);
         delete.Location = new Point(300, 6);
+        delete.Click += Delete;
         delete.Name = "delete";
         delete.Size = new Size(150, 38);
         delete.TabIndex = 4;
@@ -107,6 +110,7 @@ partial class OrdersForm
         save.UseVisualStyleBackColor = false;
         remove.BackColor = Color.FromArgb(210, 246, 231);
         remove.Location = new Point(770, 259);
+        remove.Click += Delete;
         remove.Name = "remove";
         remove.Size = new Size(175, 38);
         remove.TabIndex = 6;
@@ -125,6 +129,7 @@ partial class OrdersForm
         BackColor = Color.White;
         ClientSize = new Size(960, 560);
         addPosition = new Button();
+        addPosition.Click += AddPosition;
         addPosition.Name = "addPosition";
         addPosition.Location = new Point(530, 259);
         addPosition.Size = new Size(230, 38);

@@ -15,7 +15,6 @@ partial class ProductCard
     private Label title;
     private Label details;
     private Label price;
-    private Label oldPrice;
 
     private void InitializeComponent()
     {
@@ -25,7 +24,6 @@ partial class ProductCard
         title = new Label();
         details = new Label();
         price = new Label();
-        oldPrice = new Label();
         ((System.ComponentModel.ISupportInitialize)photo).BeginInit();
         SuspendLayout();
         photo.Name = "photo";
@@ -45,16 +43,10 @@ partial class ProductCard
         details.Text = "Категория\r\nКоличество\r\nСостав";
         price.Name = "price";
         price.Font = new Font("Calibri", 13F, FontStyle.Bold);
-        price.Location = new Point(680, 73);
+        price.Location = new Point(680, 69);
         price.Size = new Size(180, 34);
         price.Text = "Цена";
         price.TextAlign = ContentAlignment.MiddleCenter;
-        oldPrice.Name = "oldPrice";
-        oldPrice.Font = new Font("Calibri", 10F, FontStyle.Strikeout);
-        oldPrice.Location = new Point(680, 48);
-        oldPrice.Size = new Size(180, 24);
-        oldPrice.Text = "Цена до скидки";
-        oldPrice.TextAlign = ContentAlignment.MiddleCenter;
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         BackColor = Color.White;
@@ -64,7 +56,6 @@ partial class ProductCard
         Controls.Add(title);
         Controls.Add(details);
         Controls.Add(price);
-        Controls.Add(oldPrice);
         Font = new Font("Calibri", 10F);
         Name = "ProductCard";
         Size = new Size(886, 144);
@@ -73,7 +64,7 @@ partial class ProductCard
         tips.SetToolTip(photo, "Посмотреть модель и размеры.");
         tips.SetToolTip(title, "Открыть полное описание модели.");
         tips.SetToolTip(details, "Посмотреть остатки по размерам.");
-        tips.SetToolTip(oldPrice, "Исходная цена из каталога.");
+        tips.SetToolTip(price, "Итоговая цена за пару с учётом скидки.");
         ResumeLayout(false);
     }
 }
