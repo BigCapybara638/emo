@@ -7,7 +7,7 @@ public partial class LoginForm : Form {
         Ui.Photo(picLogo, "Logo.png");
     }
 
-    private void SignIn(object sender, EventArgs e) {
+    void SignIn(object sender, EventArgs e) {
         User.Reset();
         if (sender == btnEnter) {
             var rows = DBHelper.Query(DBHelper.Users + "WHERE Логин=@login", ("@login", txtLogin.Text.Trim())).Rows;

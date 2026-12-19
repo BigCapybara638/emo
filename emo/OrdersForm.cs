@@ -17,7 +17,7 @@ public partial class OrdersForm : Form {
         RefreshOrders();
     }
 
-    private void RefreshOrders() {
+    void RefreshOrders() {
         var selected = Ui.Selected(orders)?["id"];
         orders.DataSource = DBHelper.Orders();
         foreach (DataGridViewRow row in orders.Rows)
@@ -26,7 +26,7 @@ public partial class OrdersForm : Form {
         ShowItems(this, EventArgs.Empty);
     }
 
-    private void ShowItems(object? sender, EventArgs e) {
+    void ShowItems(object? sender, EventArgs e) {
         var row = Ui.Selected(orders);
         save.Enabled = date.Enabled = delete.Enabled = addPosition.Enabled = row != null;
         items.DataSource = row == null ? null : DBHelper.OrderItems((int)row["id"]);
@@ -36,7 +36,7 @@ public partial class OrdersForm : Form {
             date.Value = (DateTime)row["Дата заказа"];
     }
 
-    private void AddPosition(object? sender, EventArgs e) {
+    void AddPosition(object? sender, EventArgs e) {
         var row = Ui.Selected(orders)!;
         var dateOfOrder = (DateTime)row["Дата заказа"];
         if (User.Admin && date.Value.Date != dateOfOrder.Date)
@@ -50,7 +50,7 @@ public partial class OrdersForm : Form {
         RefreshOrders();
     }
 
-    private void Delete(object? sender, EventArgs e) {
+    void Delete(object? sender, EventArgs e) {
         int? stock = sender == remove ? (int)Ui.Selected(items)!["id"] : null;
         if (!Ui.Ask(sender == remove ? "Удалить позицию и вернуть пары на склад? Пустой заказ будет удалён." : "Удалить заказ и вернуть все пары на склад?"))
             return;

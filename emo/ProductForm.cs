@@ -1,8 +1,8 @@
 namespace emo;
 
 public partial class ProductForm : Form {
-    private readonly DataTable basket;
-    private readonly DataRow product;
+    DataTable basket;
+    DataRow product;
 
     public ProductForm(int id, DataTable basket, DateTime? orderDate = null) {
         InitializeComponent();
@@ -23,14 +23,14 @@ public partial class ProductForm : Form {
             if (basket.Rows.Find(row["id"]) is DataRow item)
                 row["Доступно"] = (int)row["Доступно"] - (int)item["Количество"];
         sizes.DefaultView.RowFilter = "Доступно > 0";
-        size.SelectedIndexChanged += (_, _) => count.Maximum = size.SelectedItem is DataRowView r ? (int)r["Доступно"] : 1;
+        size.SelectedValueChanged += (_, _) => count.Maximum = (int)(size.SelectedValue ?? 1);
         size.DataSource = sizes.DefaultView;
         count.Enabled = add.Enabled = sizes.DefaultView.Count > 0;
         if (!add.Enabled)
             add.Text = "Нет доступных размеров";
     }
 
-    private void AddItem(object? sender, EventArgs e) {
+    void AddItem(object? sender, EventArgs e) {
         var selected = (DataRowView)size.SelectedItem!;
         int qty = (int)count.Value;
         var row = basket.Rows.Find(selected["id"]);

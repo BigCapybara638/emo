@@ -62,6 +62,7 @@ partial class ProductForm
         lblSize.TabIndex = 2;
         lblSize.Text = "Размер:";
         size.DisplayMember = "Размер";
+        size.ValueMember = "Доступно";
         size.FormattingEnabled = true;
         size.FormatString = "0.#";
         size.DropDownStyle = ComboBoxStyle.DropDownList;

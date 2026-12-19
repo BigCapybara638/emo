@@ -1,7 +1,7 @@
 namespace emo;
 
 public partial class CartForm : Form {
-    private readonly DataTable basket;
+    DataTable basket;
 
     public CartForm(DataTable basket, bool forCustomer = false) {
         InitializeComponent();
@@ -14,7 +14,7 @@ public partial class CartForm : Form {
             ("@all", forCustomer), ("@user", User.Id));
         customer.SelectedValue = User.Id;
         customer.Enabled = date.Enabled = forCustomer;
-        grid.SelectionChanged += (_, _) => quantity.Value = (int)(Ui.Selected(grid)?["Количество"] ?? 1);
+        grid.SelectionChanged += (_, _) => UpdateQuantity();
         grid.DataSource = basket;
         date.ValueChanged += (_, _) => RefreshTotal();
         choose.Click += (_, _) => Ui.Open(new MainWindow(basket, date.Value.Date), RefreshTotal);
@@ -27,14 +27,16 @@ public partial class CartForm : Form {
         RefreshTotal();
     }
 
-    private void RefreshTotal() {
+    void UpdateQuantity() => quantity.Value = (int)(Ui.Selected(grid)?["Количество"] ?? 1);
+
+    void RefreshTotal() {
         DBHelper.Reprice(basket, date.Value.Date);
         total.Text = $"Итого: {basket.AsEnumerable().Sum(r => (decimal)r["Сумма"]):N2} ₽";
         confirm.Enabled = remove.Enabled = change.Enabled = quantity.Enabled = basket.Rows.Count > 0;
-        quantity.Value = (int)(Ui.Selected(grid)?["Количество"] ?? 1);
+        UpdateQuantity();
     }
 
-    private void EditItem(object? sender, EventArgs e) {
+    void EditItem(object? sender, EventArgs e) {
         var row = Ui.Selected(grid)!;
         if (sender == remove) {
             if (Ui.Ask("Удалить выбранную позицию из корзины?"))
@@ -48,7 +50,7 @@ public partial class CartForm : Form {
         RefreshTotal();
     }
 
-    private void ConfirmOrder(object? sender, EventArgs e) {
+    void ConfirmOrder(object? sender, EventArgs e) {
         RefreshTotal();
         if (!Ui.Ask("Подтвердить заказ? " + total.Text))
             return;
