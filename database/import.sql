@@ -3,11 +3,9 @@ IF DB_ID(N'demo') IS NULL CREATE DATABASE [demo];
 GO
 USE [demo];
 GO
-SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped=0)
     THROW 50001, N'База уже содержит таблицы. Импорт остановлен без изменений.', 1;
-BEGIN TRANSACTION;
 CREATE TABLE dbo.Sizes (
     id INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [Размер] DECIMAL(4,1) NOT NULL
 );
@@ -327,4 +325,3 @@ INSERT INTO dbo.[Order_stock] ([id_order], [id_stock_items], [Количеств
 (10, 43, 1),
 (10, 46, 1),
 (10, 61, 2);
-COMMIT;

@@ -95,7 +95,7 @@ partial class OrdersForm
         add.UseVisualStyleBackColor = false;
         delete.BackColor = Color.FromArgb(210, 246, 231);
         delete.Location = new Point(300, 6);
-        delete.Click += Delete;
+        delete.Click += DeleteOrder;
         delete.Name = "delete";
         delete.Size = new Size(150, 38);
         delete.TabIndex = 4;
@@ -110,7 +110,7 @@ partial class OrdersForm
         save.UseVisualStyleBackColor = false;
         remove.BackColor = Color.FromArgb(210, 246, 231);
         remove.Location = new Point(770, 259);
-        remove.Click += Delete;
+        remove.Click += DeletePosition;
         remove.Name = "remove";
         remove.Size = new Size(175, 38);
         remove.TabIndex = 6;

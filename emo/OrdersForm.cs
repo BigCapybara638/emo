@@ -1,60 +1,83 @@
 namespace emo;
-
 public partial class OrdersForm : Form {
     public OrdersForm() {
         InitializeComponent();
         Ui.Setup(this, tips);
-        dateLabel.Visible = date.Visible = save.Visible = remove.Visible = User.Admin;
-        if (!User.Admin)
-            addPosition.Left = items.Right - addPosition.Width;
-
-        add.Click += (_, _) => Ui.Open(new CartForm(DBHelper.OrderItems(), true), RefreshOrders);
-        save.Click += (_, _) => {
-            DBHelper.Query("UPDATE Orders_import SET [Дата заказа]=@date WHERE id=@id",
-                ("@date", date.Value.Date), ("@id", Ui.Selected(orders)!["id"]));
-            RefreshOrders();
-        };
+        dateLabel.Visible = date.Visible = User.IsAdmin();
+        save.Visible = remove.Visible = User.IsAdmin();
+        if (!User.IsAdmin()) addPosition.Left = items.Right - addPosition.Width;
+        add.Click += CreateOrder;
+        save.Click += SaveDate;
         RefreshOrders();
     }
-
     void RefreshOrders() {
-        var selected = Ui.Selected(orders)?["id"];
-        orders.DataSource = DBHelper.Orders();
-        foreach (DataGridViewRow row in orders.Rows)
-            if (Equals(row.Cells["id"].Value, selected))
-                orders.CurrentCell = row.Cells["Дата заказа"];
-        ShowItems(this, EventArgs.Empty);
+        object? selectedId = Ui.Selected(orders)?["id"];
+        DataTable data = DBHelper.Orders();
+        orders.SelectionChanged -= ShowItems;
+        orders.DataSource = data;
+        foreach (DataGridViewRow row in orders.Rows) {
+            if (!Equals(row.Cells["id"].Value, selectedId)) continue;
+            orders.CurrentCell = row.Cells["Дата заказа"];
+            break;
+        }
+        orders.SelectionChanged += ShowItems;
+        ShowItems(orders, EventArgs.Empty);
     }
-
     void ShowItems(object? sender, EventArgs e) {
-        var row = Ui.Selected(orders);
-        save.Enabled = date.Enabled = delete.Enabled = addPosition.Enabled = row != null;
-        items.DataSource = row == null ? null : DBHelper.OrderItems((int)row["id"]);
+        DataRow? order = Ui.Selected(orders);
+        save.Enabled = date.Enabled = order != null;
+        delete.Enabled = addPosition.Enabled = order != null;
+        if (order == null) {
+            items.DataSource = null;
+            remove.Enabled = false;
+            itemsTitle.Text = "Заказов пока нет";
+            return;
+        }
+        int orderId = (int)order["id"];
+        items.DataSource = DBHelper.OrderItems(orderId);
         remove.Enabled = items.Rows.Count > 0;
-        itemsTitle.Text = row == null ? "Заказов пока нет" : $"Заказ №{row["id"]}  ·  Итого {row["Итого"]:N2} ₽";
-        if (row != null)
-            date.Value = (DateTime)row["Дата заказа"];
+        itemsTitle.Text = $"Заказ №{orderId}  ·  Итого {order["Итого"]:N2} ₽";
+        date.Value = (DateTime)order["Дата заказа"];
     }
-
-    void AddPosition(object? sender, EventArgs e) {
-        var row = Ui.Selected(orders)!;
-        var dateOfOrder = (DateTime)row["Дата заказа"];
-        if (User.Admin && date.Value.Date != dateOfOrder.Date)
-            throw new InvalidOperationException("Сначала сохраните новую дату заказа или верните прежнюю дату.");
-        var selection = DBHelper.OrderItems();
-        if (Ui.Open(new MainWindow(selection, dateOfOrder, single: true)) != DialogResult.OK)
-            return;
-        if (!Ui.Ask($"Добавить выбранную позицию в заказ №{row["id"]} на сумму {selection.Rows[0]["Сумма"]:N2} ₽?"))
-            return;
-        DBHelper.SaveOrder(null, dateOfOrder, selection, (int)row["id"]);
+    void CreateOrder(object? sender, EventArgs e) {
+        using CartForm form = new CartForm(DBHelper.CreateBasket(), forCustomer: true);
+        form.ShowDialog(this);
         RefreshOrders();
     }
-
-    void Delete(object? sender, EventArgs e) {
-        int? stock = sender == remove ? (int)Ui.Selected(items)!["id"] : null;
-        if (!Ui.Ask(sender == remove ? "Удалить позицию и вернуть пары на склад? Пустой заказ будет удалён." : "Удалить заказ и вернуть все пары на склад?"))
-            return;
-        DBHelper.DeleteOrder((int)Ui.Selected(orders)!["id"], stock);
+    void SaveDate(object? sender, EventArgs e) {
+        DataRow? order = Ui.Selected(orders);
+        if (order == null) return;
+        DBHelper.ChangeOrderDate((int)order["id"], date.Value.Date);
+        RefreshOrders();
+    }
+    void AddPosition(object? sender, EventArgs e) {
+        DataRow? order = Ui.Selected(orders);
+        if (order == null) return;
+        int orderId = (int)order["id"];
+        DateTime orderDate = (DateTime)order["Дата заказа"];
+        if (User.IsAdmin() && date.Value.Date != orderDate.Date)
+            throw new InvalidOperationException("Сначала сохраните новую дату заказа или верните прежнюю дату.");
+        DataTable selection = DBHelper.CreateBasket();
+        using MainWindow catalog = new MainWindow(selection, orderDate, single: true);
+        if (catalog.ShowDialog(this) != DialogResult.OK) return;
+        decimal sum = (decimal)selection.Rows[0]["Сумма"];
+        if (!Ui.Ask($"Добавить выбранную позицию в заказ №{orderId} на сумму {sum:N2} ₽?")) return;
+        DBHelper.SaveOrder(null, orderDate, selection, orderId);
+        RefreshOrders();
+    }
+    void DeletePosition(object? sender, EventArgs e) {
+        DataRow? order = Ui.Selected(orders);
+        DataRow? item = Ui.Selected(items);
+        if (order == null || item == null) return;
+        if (!Ui.Ask("Удалить позицию и вернуть пары на склад? Пустой заказ будет удалён.")) return;
+        DBHelper.DeleteOrder((int)order["id"], (int)item["id"]);
+        RefreshOrders();
+    }
+    void DeleteOrder(object? sender, EventArgs e) {
+        DataRow? order = Ui.Selected(orders);
+        if (order == null) return;
+        if (!Ui.Ask("Удалить заказ и вернуть все пары на склад?")) return;
+        DBHelper.DeleteOrder((int)order["id"]);
         RefreshOrders();
     }
 }
