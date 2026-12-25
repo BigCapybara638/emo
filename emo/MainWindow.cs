@@ -1,8 +1,12 @@
 namespace emo;
 public partial class MainWindow : Form {
-    readonly DataTable basket;
-    readonly DateTime? orderDate;
-    readonly bool single;
+    DataTable basket;
+    DataTable basket1;
+    DateTime? orderDate;
+    DateTime? orderDate1;
+    bool single;
+    bool single1;
+
     public MainWindow(DataTable basket, DateTime? orderDate = null, bool single = false) {
         InitializeComponent();
         this.basket = basket;
@@ -30,6 +34,11 @@ public partial class MainWindow : Form {
         orders.Click += OpenOrders;
         Reload();
     }
+
+    public MainWindow(DataTable basket, DateTime? orderDate = null, bool single = false) {
+    
+    }
+
     void Reload() {
         DataTable products = DBHelper.Products(descending: sort.SelectedIndex == 1, date: orderDate);
         list.SuspendLayout();
@@ -40,6 +49,7 @@ public partial class MainWindow : Form {
         list.ResumeLayout();
         cart.Text = $"Корзина ({basket.Rows.Count})";
     }
+
     // Цены уже отсортированы. При смене направления переворачиваем список.
     void FilterChanged(object? sender, EventArgs e) {
         string text = search.Text.Trim();

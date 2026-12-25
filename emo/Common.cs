@@ -7,15 +7,15 @@ static class Program {
         System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("ru-RU");
         ApplicationConfiguration.Initialize();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += ShowError;
+        //Application.ThreadException += ShowError;
         Application.Run(new LoginForm());
     }
-    static void ShowError(object sender, ThreadExceptionEventArgs e) {
-        string message = e.Exception.Message;
-        if (e.Exception is SqlException error && error.Number < 50000)
-            message = "Проверьте подключение к SQL Server и базу demo.";
-        MessageBox.Show(message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-    }
+    //static void ShowError(object sender, ThreadExceptionEventArgs e) {
+    //    string message = e.Exception.Message;
+    //    if (e.Exception is SqlException error && error.Number < 50000)
+    //        message = "Проверьте подключение к SQL Server и базу demo.";
+    //    MessageBox.Show(message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    //}
 }
 static class User {
     public static int Id;

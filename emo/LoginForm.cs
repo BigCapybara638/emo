@@ -30,6 +30,5 @@ public partial class LoginForm : Form {
         User.Reset();
         txtLogin.Clear();
         Show();
-        txtLogin.Focus();
     }
 }
